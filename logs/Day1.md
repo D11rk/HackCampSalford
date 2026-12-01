@@ -12,6 +12,12 @@ pages for admin and users
 shared pages:homepage, login page, 
 colour palette similar to radius website- red and white
 
+Sprint cycle 1:
+Read brief
+Gather requirements
+Create backlog
+Create user stories
+
 
 
 
