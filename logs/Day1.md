@@ -1,6 +1,6 @@
 Initial thoughts:  scrum meeting 
 Defining roles for the team members 
-scrum master- ayaan ghouri productowner-Muzzy 2developer-Haroon,Sohail 1designer-Salman presenter-mairaj tester multi-hat( a person who does multiple roles, people can change roles in the team when fit)
+scrum master- ayaanraja  productowner-Muzzy 2developer-Haroon,Sohail 1designer-Salman presenter-mairaj tester multi-hat( a person who does multiple roles, people can change roles in the team when fit), development manager- ayaanghouri
 
 user stories- 
 admin- login, add in questions and puzzles, monitor user activities, set dipping points, should be able to see the end results, view maps, admin needs to get notification when a team dips(QUESTIONS, how do teams dip?), admin can create a homebase and assign it, admin should be able to view the team rankings, 
