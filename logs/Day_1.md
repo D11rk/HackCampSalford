@@ -56,7 +56,51 @@ As a standard user, I want to:
 
 ---
 
-## 3. Key Terminology
+## 3. Product backlog
+
+After identifying the initial user stories, we created a feature prioritisation table to organise the system requirements.
+
+We categorised each feature based on its importance to the project.
+
+- **Must Have:** Essential features required for the system.
+- **Should Have:** Important features that improve the system but are not essential for the initial release.
+
+### Admin Features
+
+| Feature | User Type | Priority |
+|---|---|---|
+| Secure login | Admin | Must Have |
+| Team management | Admin | Must Have |
+| Dipping location management | Admin | Must Have |
+| Question and puzzle management | Admin | Must Have |
+| Homebase management | Admin | Must Have |
+| Activity monitoring | Admin | Must Have |
+| Team ranking | Admin | Should Have |
+| Report generating | Admin | Must Have |
+| Map view of dipping locations | Admin | Must Have |
+| Dip notifications | Admin | Should Have |
+
+### Standard User Features
+
+| Feature | User Type | Priority |
+|---|---|---|
+| Secure login | Standard User | Must Have |
+| View team information | Standard User | Should Have |
+| View homebase | Standard User | Should Have |
+| View dipping locations | Standard User | Must Have |
+| View map | Standard User | Must Have |
+| Confirm arrival | Standard User | Must Have |
+| Access questions and puzzles | Standard User | Must Have |
+| Complete a dip | Standard User | Must Have |
+| View team progress | Standard User | Should Have |
+
+### Prioritisation Outcome
+
+This prioritisation will help the team focus on implementing essential features first while keeping additional functionality in the backlog for future development.
+
+---
+
+## 4. Key Terminology
 
 To establish a shared understanding of the project, we defined the following terms:
 
@@ -69,7 +113,7 @@ To establish a shared understanding of the project, we defined the following ter
 
 ---
 
-## 4. Initial Questions & Areas to Clarify
+## 5. Initial Questions & Areas to Clarify
 
 During the requirements discussion, we identified some questions that need further clarification:
 
@@ -85,7 +129,7 @@ These questions will help us refine the requirements and develop more detailed u
 
 ---
 
-## 5. Initial UI/UX Design Direction
+## 6. Initial UI/UX Design Direction
 
 We discussed creating a consistent design across all pages.
 
@@ -105,7 +149,7 @@ Pages accessible to both user types:
 
 ### Admin Pages
 
-Initial pages/features:
+Initial pages and features:
 
 - Admin Dashboard
 - Question and Puzzle Management
@@ -115,10 +159,11 @@ Initial pages/features:
 - Map View
 - Team Rankings
 - Activity Monitoring
+- Report Generation
 
 ### Standard User Pages
 
-Initial pages/features:
+Initial pages and features:
 
 - User Dashboard
 - Team Map
@@ -132,15 +177,15 @@ Initial pages/features:
 
 The initial design direction is inspired by the **Radius website**, using a red and white colour scheme.
 
-- Primary colour: Red
-- Secondary colour: White
-- Supporting colours: Neutral shades for backgrounds, text and interface elements
+- **Primary colour:** Red
+- **Secondary colour:** White
+- **Supporting colours:** Neutral shades for backgrounds, text and interface elements.
 
 ---
 
-## 6. Sprint Cycle 1 – Planning & Requirements
+## 7. Sprint Cycle 1 – Planning & Requirements
 
-The first sprint focuses on understanding the project and establishing the foundation for development.
+The first sprint focused on understanding the project and establishing the foundation for development.
 
 ### Sprint 1 Tasks
 
@@ -162,4 +207,12 @@ The next step is to refine the backlog, clarify outstanding questions and begin 
 
 ---
 
-**Project Status:** Initial planning and requirements gathering.
+## Project Status
+
+**Current Stage:** Initial planning and requirements gathering.
+
+**Next Steps:**
+- Finalise the requirements.
+- Refine and prioritise the product backlog.
+- Begin wireframes and page designs.
+- Prepare for the development phase.
