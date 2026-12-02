@@ -1,0 +1,47 @@
+Backend: 
+Users:
+•	User id,
+•	Username
+•	email, 
+•	password
+•	role
+•	team ID
+Teams:
+•	Team ID
+•	Team name
+•	Homebase ID
+•	Total POINT
+Homebases:
+•	Homebase ID
+•	Homebase Name
+•	Latitude
+•	Longitude
+dipping_locations:
+•	location ID
+•	location name
+•	latitude
+•	question ID
+Questions:
+•	question ID
+•	questions text
+•	correct answer
+Answers: 
+•	Answer ID
+•	Question ID
+•	Answer text
+•	Is correct
+Dips:
+•	Dip ID
+•	Team ID
+•	User ID
+•	Location ID
+•	Answers given
+•	Dip time
+Reports:
+•	Report ID
+•	Team ID
+•	Dips completed
+•	ranking
+
+
+
