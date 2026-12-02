@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<section class="hero">
+  <h1>Find the spots. Complete the dips.</h1>
+  <p>Work with your team to reach locations, answer questions and climb the rankings.</p>
+  <% if (!user) { %>
+    <a class="btn btn-large" href="/login">Log in to start</a>
+  <% } else { %>
+    <a class="btn btn-large" href="<%= user.role === 'admin' ? '/admin/dashboard' : '/user/dashboard' %>">Go to dashboard</a>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

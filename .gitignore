@@ -1,0 +1,4 @@
+node_modules/
+db/dipping.db
+db/dipping.db-*
+.env

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' ? title + ' | ' : '' %>Dipping App</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="navbar">
+  <a class="brand" href="/">Dipping<span>App</span></a>
+  <nav>
+    <a href="/">Home</a>
+    <% if (user) { %>
+      <a href="<%= user.role === 'admin' ? '/admin/dashboard' : '/user/dashboard' %>">Dashboard</a>
+      <form action="/logout" method="POST" class="inline">
+        <button type="submit" class="btn btn-outline">Log out (<%= user.username %>)</button>
+      </form>
+    <% } else { %>
+      <a class="btn" href="/login">Log in</a>
+    <% } %>
+  </nav>
+</header>
+<main class="container">

@@ -1,0 +1,40 @@
+:root {
+  --red: #d62828;
+  --red-dark: #a81e1e;
+  --white: #ffffff;
+  --bg: #f6f6f7;
+  --text: #222;
+  --muted: #666;
+  --border: #e2e2e5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+.container { width: 100%; max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; flex: 1; }
+
+.navbar { background: var(--red); color: var(--white); display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1.5rem; }
+.navbar a { color: var(--white); text-decoration: none; margin-left: 1rem; }
+.brand { font-weight: 800; font-size: 1.3rem; margin-left: 0 !important; }
+.brand span { font-weight: 300; }
+.navbar nav { display: flex; align-items: center; }
+form.inline { display: inline; margin-left: 1rem; }
+
+.btn { display: inline-block; background: var(--white); color: var(--red) !important; border: 2px solid var(--white); padding: 0.45rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.95rem; text-decoration: none; }
+.btn:hover { opacity: 0.9; }
+.btn-outline { background: transparent; color: var(--white) !important; }
+.btn-large { background: var(--red); color: var(--white) !important; border-color: var(--red); padding: 0.8rem 1.8rem; font-size: 1.1rem; }
+.btn-block { width: 100%; background: var(--red); color: var(--white) !important; border-color: var(--red); margin-top: 1rem; padding: 0.7rem; }
+.btn-block:hover { background: var(--red-dark); }
+
+.hero { text-align: center; padding: 5rem 1rem; background: var(--white); border-radius: 12px; border: 1px solid var(--border); }
+.hero h1 { color: var(--red); font-size: 2.5rem; margin-top: 0; }
+.hero p { color: var(--muted); font-size: 1.15rem; margin-bottom: 2rem; }
+
+.card { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; }
+.narrow { max-width: 400px; margin: 2rem auto; }
+.card h2 { margin-top: 0; color: var(--red); }
+label { display: block; margin: 1rem 0 0.3rem; font-weight: 600; }
+input { width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; }
+input:focus { outline: 2px solid var(--red); border-color: var(--red); }
+.alert { background: #fdecec; color: var(--red-dark); border: 1px solid #f5b5b5; padding: 0.6rem 0.8rem; border-radius: 6px; }
+
+.footer { text-align: center; padding: 1rem; color: var(--muted); font-size: 0.85rem; }
