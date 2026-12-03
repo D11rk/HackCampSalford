@@ -1,1 +1,14 @@
+{
+    "name": "radius-uk-challenge-frontend",
+    "version": "1.0.0",
+    "description": "Frontend services for the Radius Telematics UK Challenge application",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test": "node --test"
+    },
+    "engines": {
+        "node": ">=22"
+    }
+}
 
