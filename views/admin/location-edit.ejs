@@ -32,5 +32,7 @@
   map.setZoom(17);
   DipMap.circle(map, <%= Number(location.latitude) %>, <%= Number(location.longitude) %>, <%= Number(location.radius_m) %>);
   DipMap.picker(map, document.getElementById('latitude'), document.getElementById('longitude'));
+  DipMap.trackMe(map);
+  DipMap.wireUseLocationButtons(map);
 </script>
 <%- include('../partials/footer') %>

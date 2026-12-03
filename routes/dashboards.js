@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { getEvent, startEvent, stopEvent, resetEvent, logActivity, toId } = require('../lib/helpers');
+const { RULES, getEvent, startEvent, stopEvent, resetEvent, logActivity, toId, livePositions } = require('../lib/helpers');
 
 const router = express.Router();
 
@@ -17,14 +17,21 @@ router.get('/admin/dashboard', requireRole('admin'), (req, res) => {
        ORDER BY d.completed_at DESC, d.id DESC LIMIT 5`
     )
     .all();
+  const event = getEvent();
   res.render('admin/dashboard', {
     title: 'Admin dashboard',
     useMap: true,
     stats: { users: count('users'), teams: count('teams'), locations: count('dip_locations'), dips: count('dips') },
-    event: getEvent(),
-    mapData: { locations, homebases },
+    event,
+    rules: RULES,
+    mapData: { locations, homebases, live: event.status === 'running' },
     recent
   });
+});
+
+// Live positions of every player (polled by the dashboard map)
+router.get('/admin/api/live', requireRole('admin'), (req, res) => {
+  res.json({ status: getEvent().status, players: livePositions() });
 });
 
 // Challenge timer controls

@@ -171,10 +171,7 @@ details summary { cursor:pointer; color:var(--muted); }
   .wrap { padding:0 1rem; }
   .page { padding-top:1.5rem; }
   h1 { font-size:1.6rem; }
-  .nav { gap:.6rem 1rem; padding:.6rem 0; min-height:0; }
   .logo { font-size:1.15rem; }
-  .links { order:3; flex-basis:100%; gap:.4rem 1rem; }
-  .actions { margin-left:auto; }
   .cards, .player-stats { grid-template-columns:1fr 1fr; gap:.6rem; }
   .card { padding:1rem; }
   .stat strong { font-size:1.25rem; }
@@ -190,3 +187,57 @@ details summary { cursor:pointer; color:var(--muted); }
 .filter-bar { display:flex; gap:1.5rem; align-items:flex-end; flex-wrap:wrap; }
 .filter-bar > div { min-width:220px; }
 .filter-bar label { margin-top:0; }
+
+/* ---------- Header menu (desktop: inline, phone/tablet: hamburger) ---------- */
+.menu { display:flex; align-items:center; gap:1.5rem; flex:1; }
+.menu-btn { display:none; margin-left:auto; width:44px; height:44px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; padding:0 11px; flex-direction:column; justify-content:center; gap:5px; }
+.menu-btn span { display:block; height:2px; background:var(--ink); border-radius:2px; transition:transform .2s, opacity .2s; }
+.menu-btn.open span:nth-child(1) { transform:translateY(7px) rotate(45deg); }
+.menu-btn.open span:nth-child(2) { opacity:0; }
+.menu-btn.open span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
+
+@media (max-width: 960px) {
+  .site-header { position:sticky; top:0; z-index:1000; }
+  .nav { flex-wrap:nowrap; min-height:62px; gap:1rem; }
+  .menu-btn { display:flex; }
+  .menu { display:none; position:absolute; left:0; right:0; top:100%; background:#fff; border-bottom:4px solid var(--red);
+          box-shadow:0 12px 24px rgba(0,0,0,.08); flex-direction:column; align-items:stretch; gap:0; padding:.5rem 1rem 1rem; }
+  .menu.open { display:flex; }
+  .site-header .wrap.nav { position:relative; }
+  .links { flex-direction:column; gap:0; }
+  .links a { padding:.85rem .25rem; border-bottom:1px solid var(--line); font-size:1rem; }
+  .links a.active { border-left:3px solid var(--red); padding-left:.6rem; }
+  .actions { justify-content:space-between; padding-top:.9rem; }
+}
+
+/* ---------- Live location ---------- */
+.me-dot { width:20px; height:20px; border-radius:50%; background:#2563eb; border:3px solid #fff; box-shadow:0 0 0 2px rgba(37,99,235,.35), 0 1px 4px rgba(0,0,0,.4); animation:me-pulse 2s infinite; }
+@keyframes me-pulse { 0%,100% { box-shadow:0 0 0 2px rgba(37,99,235,.35), 0 1px 4px rgba(0,0,0,.4); } 50% { box-shadow:0 0 0 9px rgba(37,99,235,.12), 0 1px 4px rgba(0,0,0,.4); } }
+.live-pin { width:30px; height:30px; border-radius:50%; color:#fff; border:2px solid #fff; display:grid; place-items:center; font-weight:800; font-size:11px; box-shadow:0 1px 5px rgba(0,0,0,.45); }
+.locate-btn { width:40px; height:40px; background:#fff; border:2px solid rgba(0,0,0,.2); border-radius:6px; cursor:pointer; color:var(--ink); display:grid; place-items:center; }
+.locate-btn:hover { background:#f4f4f4; }
+.locate-btn.on { color:#2563eb; }
+.locate-btn.waiting { animation:blink 1s infinite; }
+@keyframes blink { 50% { opacity:.4; } }
+.gps-status { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; font-size:.85rem; margin:.7rem 0 0; color:var(--muted); }
+.gps-status b { color:var(--ink); }
+.dot-live { flex:none; display:inline-block; width:9px; height:9px; border-radius:50%; background:#16a34a; box-shadow:0 0 0 3px rgba(22,163,74,.2); }
+.dot-off { flex:none; display:inline-block; width:9px; height:9px; border-radius:50%; background:#9ca3af; }
+.share-banner { display:flex; align-items:center; gap:.6rem; background:#eef4ff; color:#1e3a8a; border:1px solid #c7d7fe; padding:.6rem .8rem; border-radius:8px; font-size:.88rem; margin:1rem 0 0; }
+.live-list { list-style:none; margin:0; padding:0; font-size:.85rem; }
+.live-list li { display:flex; justify-content:space-between; gap:.5rem; padding:.45rem 0; border-bottom:1px solid var(--line); }
+.live-list li:last-child { border-bottom:0; }
+.swatch { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:.4rem; vertical-align:middle; }
+.btn-locate { margin-top:.6rem; width:100%; }
+
+@media (max-width: 860px) {
+  /* Admin dashboard on a phone/tablet: timer first, stats two across */
+  .dash-grid aside { order:-1; }
+}
+@media (max-width: 600px) {
+  .dash-grid .cards { grid-template-columns:1fr 1fr; }
+  .dash-grid .card.tool p { font-size:.8rem; }
+  .page-head .btn-row { justify-content:flex-start; }
+  table { font-size:.85rem; }
+  .filter-bar > div { min-width:0; flex:1; }
+}

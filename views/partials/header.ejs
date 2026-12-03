@@ -22,6 +22,10 @@
       <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#e11d2e" stroke-width="4"/><circle cx="18" cy="18" r="6" fill="#e11d2e"/></svg>
       <span>Dip Radius</span>
     </a>
+    <button type="button" class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="menu" id="site-menu">
     <nav class="links">
       <% if (user && user.role === 'admin') { %>
         <a class="<%= on('/admin/dashboard') %>" href="/admin/dashboard">Admin dashboard</a>
@@ -47,6 +51,22 @@
         <a class="btn btn-sm" href="/login">Log in</a>
       <% } %>
     </div>
+    </div>
   </div>
 </header>
+<script>
+  // Phone menu: the hamburger button opens/closes the links
+  (function () {
+    const btn = document.getElementById('menu-btn');
+    const menu = document.getElementById('site-menu');
+    btn.addEventListener('click', () => {
+      const open = menu.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open);
+      btn.classList.toggle('open', open);
+    });
+    menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => {
+      menu.classList.remove('open'); btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false');
+    }));
+  })();
+</script>
 <main>

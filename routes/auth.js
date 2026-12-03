@@ -70,6 +70,7 @@ router.post('/register', (req, res) => {
 });
 
 router.post('/logout', (req, res) => {
+  if (req.session.user) db.prepare('DELETE FROM live_locations WHERE user_id = ?').run(req.session.user.id);
   req.session.destroy(() => res.redirect('/'));
 });
 

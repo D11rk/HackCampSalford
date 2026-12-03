@@ -74,6 +74,7 @@
           <div><label for="latitude">Latitude</label><input id="latitude" name="latitude" inputmode="decimal" placeholder="Click the map" value="<%= form.latitude || '' %>" required></div>
           <div><label for="longitude">Longitude</label><input id="longitude" name="longitude" inputmode="decimal" placeholder="Click the map" value="<%= form.longitude || '' %>" required></div>
         </div>
+        <button type="button" class="btn btn-sm btn-ghost btn-locate" data-use-location="latitude,longitude">&#9678; Use my current location</button>
         <label for="description">Description <span class="muted">(optional)</span></label>
         <input id="description" name="description" value="<%= form.description || '' %>">
         <button class="btn btn-block mt">Create homebase</button>
@@ -113,6 +114,8 @@
   hbs.forEach((h) => DipMap.pin(map, h.latitude, h.longitude, 'HB', 'hb', '<b>' + DipMap.esc(h.name) + '</b>'));
   DipMap.fit(map, hbs.map((h) => [h.latitude, h.longitude]));
   DipMap.picker(map, document.getElementById('latitude'), document.getElementById('longitude'));
+  DipMap.trackMe(map);
+  DipMap.wireUseLocationButtons(map);
   const all = document.querySelector('[data-all]');
   if (all) all.addEventListener('click', (e) => {
     if (!confirm('Use this location for every team?')) e.preventDefault();

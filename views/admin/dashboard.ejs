@@ -67,10 +67,21 @@
     </aside>
   </div>
 
-  <h2>Map overview</h2>
-  <div class="card bordered">
-    <div id="map" class="map tall"></div>
-    <p class="hint">Red pins are active dip locations, grey pins are inactive, HB marks homebases. <a href="/admin/locations">Manage locations</a></p>
+  <h2>Live map</h2>
+  <div class="split wide-left">
+    <div class="card">
+      <div id="map" class="map tall"></div>
+      <p class="gps-status" id="gps-status" role="status"><span class="dot-off"></span> Looking for your location&hellip;</p>
+      <p class="hint">The pulsing blue dot is you; tap <b>&#9678;</b> on the map to jump to it. Coloured initials are players (one colour per team). Red pins are dip locations, grey are inactive, HB marks homebases.</p>
+    </div>
+    <div class="card">
+      <h2>Live players</h2>
+      <% if (event.status !== 'running') { %>
+        <p class="empty">Players' phones start sharing their location when you start the challenge timer.</p>
+      <% } %>
+      <ul class="live-list" id="live-list"></ul>
+      <p class="hint" id="live-updated"></p>
+    </div>
   </div>
 </div>
 
@@ -110,5 +121,25 @@
     pts.push([h.latitude, h.longitude]);
   });
   DipMap.fit(map, pts);
+
+  // You (the organiser) - your own position, from this device only
+  const status = document.getElementById('gps-status');
+  DipMap.trackMe(map,
+    (me) => { status.innerHTML = '<span class="dot-live"></span> Your location &plusmn;' + me.accuracy + ' m'; },
+    (msg) => { status.innerHTML = '<span class="dot-off"></span> ' + DipMap.esc(msg); });
+
+  // Every player's live position while the challenge runs
+  if (data.live) {
+    const list = document.getElementById('live-list');
+    const updated = document.getElementById('live-updated');
+    DipMap.liveLayer(map, '/admin/api/live', 10000, (res) => {
+      if (res.status !== 'running') return location.reload();
+      list.innerHTML = res.players.length
+        ? res.players.map((p) => '<li><span><span class="swatch" style="background:' + DipMap.TEAM_COLOURS[(p.team_id || 0) % DipMap.TEAM_COLOURS.length] + '"></span><b>' +
+            DipMap.esc(p.username) + '</b> <span class="muted">' + DipMap.esc(p.team || 'No team') + '</span></span><span class="muted">' + DipMap.ago(p.age_s) + '</span></li>').join('')
+        : '<li class="muted">No phones are sharing yet. Players need the dashboard open with location allowed.</li>';
+      updated.textContent = 'Updates every 10 seconds.';
+    });
+  }
 </script>
 <%- include('../partials/footer') %>

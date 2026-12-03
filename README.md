@@ -40,7 +40,25 @@ Change these in `lib/helpers.js` (`RULES`):
 - `finishRadiusM` (100) - how close to the Home Base/Finish a team must be to complete
 
 Maps use Leaflet + OpenStreetMap (loaded from a CDN, no API key).
-Location check-in needs HTTPS on phones (browsers only share GPS over https or localhost).
+
+## Live location
+- Every map shows **you** as a pulsing blue dot; the pale circle around it is the GPS accuracy.
+  The ◎ button on the map jumps to you and follows you until you drag the map.
+- The player map also shows how far you are from your next location ("You're at ..." when inside the radius).
+- While the **challenge timer is running**, each player's phone sends its position every 15 s.
+  The admin dashboard shows every player live (coloured by team) plus a "Live players" list;
+  players see their teammates. Positions are deleted when the timer is stopped/reset,
+  when a team completes the event, or when a player logs out.
+- Location and homebase forms have a **Use my current location** button, so the organiser can
+  walk the course and drop locations where they stand.
+- The admin's own position is only shown on the admin's screen; it is never stored.
+
+### Testing GPS on a real phone
+Browsers only give a page your location over **https** (or on `localhost`). Opening
+`http://<your-laptop-ip>:3000` on a phone will NOT work - the page will say location is blocked.
+Use an HTTPS tunnel to your laptop, or deploy the app to a host that gives you https.
+Then on the phone: allow location when asked (if you denied it, re-enable it in the browser's site settings).
+GPS is most accurate outdoors; indoors it can be 20-50 m off.
 
 ## Project structure
 - `server.js`          - app entry point

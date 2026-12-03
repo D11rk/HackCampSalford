@@ -34,6 +34,9 @@
     </div>
   </div>
 
+  <% if (sharing) { %>
+    <p class="share-banner" id="share-banner"><span class="dot-live"></span> <span>While the challenge is running, your live location is shared with your team and the organiser. It stops when the challenge ends or you complete the event.</span></p>
+  <% } %>
   <p class="small muted mt">
     <% if (event.status === 'running') { %>Time left: <b id="timer" data-end="<%= event.end %>">--:--:--</b> &middot; <% } %>
     Points: <b><%= progress.points %></b><% if (rank) { %> &middot; Rank: <b><%= rank.rank %> of <%= rank.of %></b><% } %>
@@ -43,7 +46,8 @@
     <div class="card">
       <h2>Team map</h2>
       <div id="map" class="map tall"></div>
-      <p class="hint">Locations are numbered in the order your team should visit them. Tap a pin to dip. HB marks your homebase.</p>
+      <p class="gps-status" id="gps-status" role="status"><span class="dot-off"></span> Looking for your location&hellip;</p>
+      <p class="hint">The pulsing blue dot is you (the pale circle shows GPS accuracy); tap <b>&#9678;</b> on the map to jump to it. Coloured initials are teammates. Locations are numbered in visiting order; tap one to dip.</p>
     </div>
     <div class="stack">
       <div class="card">
@@ -125,7 +129,9 @@
   homebase: team.homebase ? { name: team.homebase, lat: team.hb_lat, lng: team.hb_lng } : null,
   finish: team.finish ? { name: team.finish, lat: team.fin_lat, lng: team.fin_lng } : null,
   locked: !!team.finished_at || event.status === 'ended',
-  expected: rules.expectedMembersPresent
+  expected: rules.expectedMembersPresent,
+  sharing,
+  shareEveryMs: rules.liveShareSeconds * 1000
 }) %></script>
 <script>
 (function () {
@@ -156,13 +162,35 @@
   if (route.length > 1) L.polyline(route, { color: '#e11d2e', weight: 2, dashArray: '6 6' }).addTo(map);
   DipMap.fit(map, pts);
 
-  // Show where the player is, if they allow it
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition((p) => {
-      L.circleMarker([p.coords.latitude, p.coords.longitude], { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 })
-        .addTo(map).bindPopup('You are here');
-    }, () => {}, { enableHighAccuracy: true, timeout: 10000 });
-  }
+  // ----- You are here (live) -----
+  const status = document.getElementById('gps-status');
+  const nextStop = data.locations.find((l) => !l.done);
+  let lastSent = 0;
+  DipMap.trackMe(map, (me) => {
+    // Distance to the next location you haven't dipped yet
+    let where = '';
+    if (nextStop) {
+      const d = Math.round(map.distance([me.lat, me.lng], [nextStop.latitude, nextStop.longitude]));
+      const inside = d <= nextStop.radius_m;
+      where = ' &middot; <b>' + (inside ? 'You&rsquo;re at ' : d + ' m to ') + esc(byId[nextStop.id].num + ' ' + nextStop.name) + '</b>' +
+        (inside ? ' &mdash; <a href="#" id="dip-now">dip now</a>' : '');
+    }
+    status.innerHTML = '<span class="dot-live"></span> Your location &plusmn;' + me.accuracy + ' m' + where +
+      (me.accuracy > 30 ? ' <span class="pill amber">Weak GPS &mdash; move outside</span>' : '');
+    const dipNow = document.getElementById('dip-now');
+    if (dipNow) dipNow.addEventListener('click', (e) => { e.preventDefault(); openDip(nextStop.id); });
+
+    // Share with the server while the challenge is running (at most every few seconds)
+    if (data.sharing && Date.now() - lastSent > data.shareEveryMs) {
+      lastSent = Date.now();
+      post('/user/location', { lat: me.lat, lng: me.lng, accuracy: me.accuracy }).then((r) => {
+        if (r && r.sharing === false) { data.sharing = false; const b = document.getElementById('share-banner'); if (b) b.remove(); }
+      });
+    }
+  }, (msg) => { status.innerHTML = '<span class="dot-off"></span> ' + esc(msg); });
+
+  // Teammates' live positions (only while the challenge is running)
+  if (data.sharing) DipMap.liveLayer(map, '/user/api/team-live', 10000);
 
   // ----- Timer -----
   const timer = document.getElementById('timer');

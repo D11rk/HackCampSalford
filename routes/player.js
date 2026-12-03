@@ -8,7 +8,7 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, toId, toNum, validLat, validLng, distanceM, getEvent, teamResults, logActivity } = require('../lib/helpers');
+const { RULES, toId, toNum, validLat, validLng, distanceM, getEvent, teamResults, logActivity, livePositions } = require('../lib/helpers');
 
 const router = express.Router();
 router.use('/user', requireRole('user'));
@@ -103,6 +103,7 @@ router.get('/user/dashboard', (req, res) => {
     rank,
     event: getEvent(),
     rules: RULES,
+    sharing: !!team && !team.finished_at && getEvent().status === 'running',
     canChooseTeam: canChooseTeam(team),
     teams: db
       .prepare('SELECT t.id, t.name, (SELECT COUNT(*) FROM users u WHERE u.team_id = t.id) AS members FROM teams t ORDER BY t.name')
@@ -249,6 +250,30 @@ router.post('/user/locations/:id/answer', (req, res) => {
   res.json({ ok: true, puzzle: !!q, correct, points, solo, message });
 });
 
+// ---------- Live location ----------
+// The phone sends its position every few seconds while the challenge timer is running.
+// Only the latest position is kept (one row per player), and it's wiped when the challenge stops.
+router.post('/user/location', (req, res) => {
+  const team = myTeam(req.session.user.id);
+  if (getEvent().status !== 'running' || !team || team.finished_at) return res.json({ ok: false, sharing: false });
+  const pos = readPosition(req, res);
+  if (!pos) return;
+  const acc = Math.round(toNum(req.body.accuracy) || 0) || null;
+  db.prepare(
+    `INSERT INTO live_locations (user_id, latitude, longitude, accuracy_m, updated_at) VALUES (?,?,?,?,datetime('now'))
+     ON CONFLICT(user_id) DO UPDATE SET latitude = excluded.latitude, longitude = excluded.longitude,
+       accuracy_m = excluded.accuracy_m, updated_at = excluded.updated_at`
+  ).run(req.session.user.id, pos.lat, pos.lng, acc);
+  res.json({ ok: true, sharing: true });
+});
+
+// Where my teammates are right now (not me - my own dot comes from my phone)
+router.get('/user/api/team-live', (req, res) => {
+  const team = myTeam(req.session.user.id);
+  if (!team) return res.json({ players: [] });
+  res.json({ players: livePositions(team.id).filter((p) => p.user_id !== req.session.user.id) });
+});
+
 // Complete the event: the player must be at the team's Home Base or Finish location
 router.post('/user/finish', (req, res) => {
   const team = gameGuard(req, res);
@@ -266,6 +291,7 @@ router.post('/user/finish', (req, res) => {
   }
   db.prepare("UPDATE teams SET finished_at = datetime('now') WHERE id = ? AND finished_at IS NULL").run(team.id);
   logActivity(req.session.user, `Completed the event for "${team.name}" at ${nearest.name}`);
+  db.prepare('DELETE FROM live_locations WHERE user_id IN (SELECT id FROM users WHERE team_id = ?)').run(team.id);
   res.json({ ok: true, message: `${team.name} has completed the event! Well done.` });
 });
 

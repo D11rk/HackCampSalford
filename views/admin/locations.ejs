@@ -72,5 +72,7 @@
   });
   DipMap.fit(map, pts);
   DipMap.picker(map, document.getElementById('latitude'), document.getElementById('longitude'));
+  DipMap.trackMe(map);
+  DipMap.wireUseLocationButtons(map);
 </script>
 <%- include('../partials/footer') %>

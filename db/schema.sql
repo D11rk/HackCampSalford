@@ -113,3 +113,14 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+
+-- Latest GPS position of each player, sent from their phone while the challenge
+-- timer is running. One row per user (overwritten), cleared when the challenge stops.
+CREATE TABLE IF NOT EXISTS live_locations (
+  user_id INTEGER PRIMARY KEY,
+  latitude REAL NOT NULL,
+  longitude REAL NOT NULL,
+  accuracy_m INTEGER,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

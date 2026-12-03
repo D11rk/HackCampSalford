@@ -182,3 +182,47 @@ test('players can complete the event at their home base', async () => {
   const done = await postJson(cookie, '/user/finish', { lat: 51.5074, lng: -0.1278 });
   assert.strictEqual(done.ok, true);
 });
+
+test('live location is only shared while the challenge runs', async () => {
+  const admin = await login('admin@example.com', 'Admin123!');
+  const user = await login('newbie@example.com', 'Password1');
+  // Team Alpha already finished in an earlier test, so use the other team (switching is allowed before the start)
+  await fetch(base + '/user/team', { ...form('team_id=2'), headers: { ...form('').headers, cookie: user } });
+  // Timer not started: phone position is not stored
+  let r = await postJson(user, '/user/location', { lat: 51.5075, lng: -0.128, accuracy: 8 });
+  assert.strictEqual(r.sharing, false);
+
+  await fetch(base + '/admin/event/start', { ...form('minutes=30'), headers: { ...form('').headers, cookie: admin } });
+  r = await postJson(user, '/user/location', { lat: 51.5075, lng: -0.128, accuracy: 8 });
+  assert.strictEqual(r.sharing, true);
+  const live = await (await fetch(base + '/admin/api/live', { headers: { cookie: admin } })).json();
+  assert.ok(live.players.some((p) => p.username === 'newbie' && p.accuracy_m === 8));
+
+  // Stopping the challenge wipes positions
+  await fetch(base + '/admin/event/stop', { ...form(''), headers: { ...form('').headers, cookie: admin } });
+  const after = await (await fetch(base + '/admin/api/live', { headers: { cookie: admin } })).json();
+  assert.strictEqual(after.players.length, 0);
+});
+
+test('players cannot read everyone\'s live positions', async () => {
+  const user = await login('newbie@example.com', 'Password1');
+  const res = await fetch(base + '/admin/api/live', { headers: { cookie: user }, redirect: 'manual' });
+  assert.strictEqual(res.status, 403);
+});
+
+// A page can return 200 while its <script> is broken (map, pop-ups and timer all stop working).
+// Parse every inline script on every page to catch that.
+test('inline scripts on every page are valid JavaScript', async () => {
+  const admin = await login('admin@example.com', 'Admin123!');
+  const user = await login('newbie@example.com', 'Password1');
+  const pages = [
+    [null, '/'], [null, '/login'], [null, '/event-rules'], [user, '/user/dashboard'],
+    ...['/admin/dashboard', '/admin/users', '/admin/teams', '/admin/teams/1', '/admin/locations', '/admin/locations/1/edit',
+      '/admin/questions', '/admin/questions/new', '/admin/homebases', '/admin/dips', '/admin/rankings', '/admin/reports'].map((p) => [admin, p])
+  ];
+  for (const [cookie, p] of pages) {
+    const html = await (await fetch(base + p, { headers: cookie ? { cookie } : {} })).text();
+    const scripts = [...html.matchAll(/<script(?![^>]*(?:src=|application\/json))[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    scripts.forEach((s, i) => assert.doesNotThrow(() => new Function(s), `${p} script #${i}`));
+  }
+});
