@@ -1,4 +1,3 @@
-
 import { calculateDistance } from "./distance.js";
 
 // Temporary course storage
