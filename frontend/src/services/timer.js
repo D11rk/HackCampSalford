@@ -1,4 +1,3 @@
-
 // Creates an event start timestamp
 export function startEventTimer() {
     return new Date().toISOString();
