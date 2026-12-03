@@ -1,4 +1,3 @@
-
 import {
     calculateDistance,
     DIPPING_RADIUS
