@@ -1,4 +1,3 @@
-
 // Temporary team storage
 const teams = [];
 
