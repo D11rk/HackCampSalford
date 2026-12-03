@@ -1,0 +1,1 @@
+<% if (d.answer_given === null) { %><span class="pill green">Dipped</span><% } else { %><span class="pill <%= d.answered_correctly ? 'green' : 'red' %>"><%= d.answered_correctly ? 'Correct' : 'Wrong' %></span><% } %>

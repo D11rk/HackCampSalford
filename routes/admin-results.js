@@ -2,13 +2,44 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { teamResults, getEvent, logActivity } = require('../lib/helpers');
+const { RULES, teamResults, getEvent, logActivity, toId } = require('../lib/helpers');
 
 const router = express.Router();
 router.use('/admin', requireRole('admin'));
 
 router.get('/admin/rankings', (req, res) => {
   res.render('admin/rankings', { title: 'Team rankings', teams: teamResults(), event: getEvent() });
+});
+
+// ---------- Dip log (who dipped where, and when) ----------
+router.get('/admin/dips', (req, res) => {
+  const teamId = toId(req.query.team);
+  const soloOnly = req.query.solo === '1';
+  const where = [];
+  const params = [];
+  if (teamId) { where.push('d.team_id = ?'); params.push(teamId); }
+  if (soloOnly) { where.push('d.members_present < ?'); params.push(RULES.expectedMembersPresent); }
+  const dips = db
+    .prepare(
+      `SELECT d.id, d.completed_at, d.points_awarded, d.answered_correctly, d.answer_given, d.members_present,
+              d.submitted_lat, d.submitted_lng, t.id AS team_id, t.name AS team, u.username, l.name AS location,
+              (SELECT GROUP_CONCAT(DISTINCT u2.username) FROM checkins c JOIN users u2 ON u2.id = c.user_id
+                WHERE c.team_id = d.team_id AND c.dip_location_id = d.dip_location_id
+                  AND c.created_at BETWEEN datetime(d.completed_at, ?) AND d.completed_at) AS present
+       FROM dips d JOIN teams t ON t.id = d.team_id JOIN dip_locations l ON l.id = d.dip_location_id
+       LEFT JOIN users u ON u.id = d.user_id
+       ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+       ORDER BY d.completed_at DESC, d.id DESC`
+    )
+    .all(`-${RULES.checkinWindowMinutes} minutes`, ...params);
+  res.render('admin/dips', {
+    title: 'Dip log',
+    dips,
+    teams: db.prepare('SELECT id, name FROM teams ORDER BY name').all(),
+    filter: { team: teamId, solo: soloOnly },
+    expected: RULES.expectedMembersPresent,
+    event: getEvent()
+  });
 });
 
 // ---------- Reports ----------
@@ -21,6 +52,8 @@ const REPORTS = {
       db
         .prepare(
           `SELECT d.completed_at AS time, t.name AS team, u.username AS player, l.name AS location,
+                  CASE WHEN d.answer_given IS NULL THEN 'dip' ELSE 'puzzle' END AS type,
+                  d.members_present, CASE WHEN d.members_present < ${RULES.expectedMembersPresent} THEN 'yes' ELSE 'no' END AS solo,
                   d.submitted_lat AS latitude, d.submitted_lng AS longitude, d.points_awarded AS points
            FROM dips d JOIN teams t ON t.id = d.team_id JOIN dip_locations l ON l.id = d.dip_location_id
            LEFT JOIN users u ON u.id = d.user_id ORDER BY d.completed_at`
@@ -38,6 +71,7 @@ const REPORTS = {
         score: t.score,
         dips: t.dips,
         puzzles_correct: t.correct,
+        solo_dips: t.solo,
         finish_time: t.finished_at || '',
         status: t.status
       }))
@@ -53,7 +87,8 @@ const REPORTS = {
                   CASE d.answered_correctly WHEN 1 THEN 'yes' ELSE 'no' END AS correct
            FROM dips d JOIN teams t ON t.id = d.team_id JOIN dip_locations l ON l.id = d.dip_location_id
            LEFT JOIN users u ON u.id = d.user_id
-           LEFT JOIN questions q ON q.id = (SELECT id FROM questions WHERE dip_location_id = l.id ORDER BY id LIMIT 1)
+           JOIN questions q ON q.id = (SELECT id FROM questions WHERE dip_location_id = l.id ORDER BY id LIMIT 1)
+           WHERE d.answer_given IS NOT NULL
            ORDER BY d.completed_at`
         )
         .all()

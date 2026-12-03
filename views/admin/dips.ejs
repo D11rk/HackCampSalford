@@ -1,0 +1,57 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow">Admin</p>
+  <div class="page-head">
+    <h1>Dip log</h1>
+    <div class="btn-row">
+      <a class="btn btn-sm btn-ghost" href="<%= path %>?team=<%= filter.team || '' %><%= filter.solo ? '&solo=1' : '' %>">Refresh</a>
+      <a class="btn btn-sm btn-dark" href="/admin/reports/dips?format=csv">Download CSV</a>
+    </div>
+  </div>
+
+  <form method="GET" action="/admin/dips" class="card bordered filter-bar">
+    <div>
+      <label for="team">Team</label>
+      <select id="team" name="team" onchange="this.form.submit()">
+        <option value="">All teams</option>
+        <% teams.forEach(t => { %><option value="<%= t.id %>" <%= filter.team === t.id ? 'selected' : '' %>><%= t.name %></option><% }) %>
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" name="solo" value="1" <%= filter.solo ? 'checked' : '' %> onchange="this.form.submit()"> Solo dips only</label>
+    <noscript><button class="btn btn-sm">Filter</button></noscript>
+  </form>
+
+  <div class="card bordered mt">
+    <h2><%= dips.length %> dip<%= dips.length === 1 ? '' : 's' %></h2>
+    <% if (!dips.length) { %>
+      <p class="empty">No dips yet<%= filter.team || filter.solo ? ' for this filter' : '' %>.</p>
+    <% } else { %>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Time (UTC)</th><th>Team</th><th>Dipped by</th><th>Location</th><th>Result</th><th>Team present</th><th>Points</th><th>GPS</th></tr></thead>
+        <tbody>
+        <% dips.forEach(d => { %>
+          <tr>
+            <td class="small"><%= d.completed_at %></td>
+            <td><a href="/admin/teams/<%= d.team_id %>" style="color:inherit"><b><%= d.team %></b></a></td>
+            <td><%= d.username || '—' %></td>
+            <td><%= d.location %></td>
+            <td><%- include('_dip-result', { d }) %><% if (d.answer_given !== null) { %><br><span class="small muted">&ldquo;<%= d.answer_given %>&rdquo;</span><% } %></td>
+            <td>
+              <%= d.members_present %>
+              <% if (d.members_present < expected) { %><span class="pill amber">Solo</span><% } %>
+              <% if (d.present) { %><br><span class="small muted"><%= d.present.split(',').join(', ') %></span><% } %>
+            </td>
+            <td><b><%= d.points_awarded %></b></td>
+            <td class="small"><% if (d.submitted_lat != null) { %><a href="https://www.openstreetmap.org/?mlat=<%= d.submitted_lat %>&mlon=<%= d.submitted_lng %>#map=19/<%= d.submitted_lat %>/<%= d.submitted_lng %>" target="_blank" rel="noopener">map</a><% } %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+    <p class="hint">A dip is "solo" when fewer than <%= expected %> team members pressed "I'm here" at that location in the 10 minutes before it. Solo dips aren't blocked &mdash; apply any penalty yourself.</p>
+  </div>
+</div>
+<% if (event.status === 'running') { %><script>setTimeout(() => location.reload(), 30000);</script><% } %>
+<%- include('../partials/footer') %>

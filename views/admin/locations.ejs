@@ -33,7 +33,7 @@
             <td class="small"><%= l.latitude.toFixed(5) %>, <%= l.longitude.toFixed(5) %></td>
             <td><%= l.radius_m %> m</td>
             <td>
-              <% if (l.questions) { %><%= l.questions %><% } else { %><a class="pill red" href="/admin/questions/new?location=<%= l.id %>">Add one</a><% } %>
+              <% if (l.questions) { %><%= l.questions %><% } else { %><span class="pill">Plain dip</span> <a class="small" href="/admin/questions/new?location=<%= l.id %>">Add puzzle</a><% } %>
             </td>
             <td><%= l.dips %></td>
             <td><span class="pill <%= l.is_active ? 'green' : '' %>"><%= l.is_active ? 'Active' : 'Inactive' %></span></td>

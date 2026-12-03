@@ -19,19 +19,25 @@ Log in with the email address:
 - Locations - add dip locations by clicking the map, set check-in radius, activate/deactivate
 - Puzzles - questions/puzzles per location, multiple choice (up to 4 options) or a typed answer
 - Homebases - create homebases/finish points and assign them to teams (or to every team)
-- Rankings - live leaderboard
+- Dip log - every dip: when, who, where, result, team members present, solo flag
+- Rankings - live leaderboard (with solo dip count)
 - Reports - download dip log, team results, puzzle answers, activity log (CSV or JSON)
 
 **Player** (`/user/dashboard`)
+- First visit: choose which team you're competing with (can switch until the challenge timer starts)
 - One page: team stats, team map, team members, homebase, list of locations
-- Tapping a location opens the question pop-up: check in with GPS, then answer
-- "Finish" button checks the team in at its finish point
+- Tapping a location opens the pop-up: "I'm here" checks GPS (15 m default), then either a
+  multiple-choice puzzle or, if the location has no puzzle, a plain "Dip" button
+- Solo dips are allowed but flagged (see Dip log / Rankings) so the organiser can penalise them
+- "Complete event" works at the team's Home Base or Finish location
 
 ## Game rules in code
 Change these in `lib/helpers.js` (`RULES`):
-- `minMembersPresent` (2) - team members who must check in before a question unlocks
-- `checkinWindowMinutes` (10) - how long a check-in counts
-- `finishRadiusM` (100) - how close to the finish point a team must be
+- `expectedMembersPresent` (2) - fewer than this at a dip = flagged as solo (never blocked)
+- `checkinWindowMinutes` (10) - how long an "I'm here" counts towards members present
+- `defaultRadiusM` (15) - default dip radius for new locations (client brief)
+- `plainDipPoints` (10) - points for a location with no puzzle
+- `finishRadiusM` (100) - how close to the Home Base/Finish a team must be to complete
 
 Maps use Leaflet + OpenStreetMap (loaded from a CDN, no API key).
 Location check-in needs HTTPS on phones (browsers only share GPS over https or localhost).

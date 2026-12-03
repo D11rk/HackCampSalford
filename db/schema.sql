@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS dip_locations (
   name TEXT NOT NULL,
   latitude REAL NOT NULL,
   longitude REAL NOT NULL,
-  radius_m INTEGER NOT NULL DEFAULT 50,
+  radius_m INTEGER NOT NULL DEFAULT 15,
   is_active INTEGER NOT NULL DEFAULT 1
 );
 
@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS questions (
 
 -- Multiple-choice options for a question. If a question has no options,
 -- players type their answer and it is compared with questions.correct_answer.
+-- A location with no question at all is a plain "dip" (just press Dip).
 CREATE TABLE IF NOT EXISTS answers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   question_id INTEGER NOT NULL,
@@ -65,6 +66,7 @@ CREATE TABLE IF NOT EXISTS dips (
   submitted_lat REAL,
   submitted_lng REAL,
   answer_given TEXT,
+  members_present INTEGER NOT NULL DEFAULT 1,
   answered_correctly INTEGER NOT NULL DEFAULT 0,
   points_awarded INTEGER NOT NULL DEFAULT 0,
   FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
@@ -73,8 +75,8 @@ CREATE TABLE IF NOT EXISTS dips (
   UNIQUE (team_id, dip_location_id)
 );
 
--- A player saying "I'm here" at a location. The question unlocks once enough
--- team members have checked in at the same location recently.
+-- A player saying "I'm here" at a location (GPS verified). Used to prove the
+-- player was there, and to count how many team members were present at a dip.
 CREATE TABLE IF NOT EXISTS checkins (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL,

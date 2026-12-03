@@ -160,3 +160,33 @@ dialog.modal::backdrop { background:rgba(31,32,37,.55); }
   .timer-card { position:static; }
   .two-col { grid-template-columns:1fr; }
 }
+
+/* ---------- Player + phone layout ---------- */
+.stat-sm { font-size:1.15rem !important; }
+.team-pick { max-width:520px; }
+details summary { cursor:pointer; color:var(--muted); }
+.pill.amber { background:#fff4dc; color:#8a5a00; }
+
+@media (max-width: 600px) {
+  .wrap { padding:0 1rem; }
+  .page { padding-top:1.5rem; }
+  h1 { font-size:1.6rem; }
+  .nav { gap:.6rem 1rem; padding:.6rem 0; min-height:0; }
+  .logo { font-size:1.15rem; }
+  .links { order:3; flex-basis:100%; gap:.4rem 1rem; }
+  .actions { margin-left:auto; }
+  .cards, .player-stats { grid-template-columns:1fr 1fr; gap:.6rem; }
+  .card { padding:1rem; }
+  .stat strong { font-size:1.25rem; }
+  .map.tall { height:340px; }
+  .loc-list li { flex-wrap:wrap; }
+  .loc-list .btn-row { margin-left:auto; }
+  .loc-list .btn { padding:.6rem 1.1rem; }
+  dialog.modal { width:100vw; max-width:100vw; margin:auto 0 0; border-radius:14px 14px 0 0; }
+  .modal-body .btn-block { padding:1rem; font-size:1rem; }
+  .choice { padding:.9rem; }
+  .foot { flex-direction:column; gap:.3rem; }
+}
+.filter-bar { display:flex; gap:1.5rem; align-items:flex-end; flex-wrap:wrap; }
+.filter-bar > div { min-width:220px; }
+.filter-bar label { margin-top:0; }

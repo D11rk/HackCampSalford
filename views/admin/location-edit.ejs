@@ -16,7 +16,7 @@
       </div>
       <div class="card">
         <h2>Questions here (<%= questions.length %>)</h2>
-        <% if (!questions.length) { %><p class="empty">No question yet &mdash; players can't complete this dip until there is one.</p><% } %>
+        <% if (!questions.length) { %><p class="empty">No puzzle &mdash; this is a plain dip (players just press Dip).</p><% } %>
         <ul class="member-list">
           <% questions.forEach(q => { %>
             <li><span><%= q.question_text %></span><a class="btn btn-sm btn-ghost" href="/admin/questions/<%= q.id %>/edit">Edit</a></li>

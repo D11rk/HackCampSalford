@@ -2,7 +2,7 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { toId, toNum, validLat, validLng, logActivity, teamResults } = require('../lib/helpers');
+const { RULES, toId, toNum, validLat, validLng, logActivity, teamResults } = require('../lib/helpers');
 
 const router = express.Router();
 router.use('/admin', requireRole('admin'));
@@ -53,7 +53,7 @@ function teamEditPage(res, id, extra = {}) {
     .all(id);
   const dips = db
     .prepare(
-      `SELECT d.completed_at, d.points_awarded, d.answered_correctly, l.name AS location, u.username
+      `SELECT d.completed_at, d.points_awarded, d.answered_correctly, d.answer_given, d.members_present, l.name AS location, u.username
        FROM dips d JOIN dip_locations l ON l.id = d.dip_location_id LEFT JOIN users u ON u.id = d.user_id
        WHERE d.team_id = ? ORDER BY d.completed_at`
     )
@@ -64,6 +64,7 @@ function teamEditPage(res, id, extra = {}) {
     members,
     others,
     dips,
+    expected: RULES.expectedMembersPresent,
     homebases: homebaseList(),
     error: null,
     success: null,
@@ -141,13 +142,13 @@ function readLocation(body) {
     name: (body.name || '').trim(),
     latitude: toNum(body.latitude),
     longitude: toNum(body.longitude),
-    radius_m: toId(body.radius_m) || 50,
+    radius_m: toId(body.radius_m) || RULES.defaultRadiusM,
     is_active: body.is_active ? 1 : 0
   };
   let error = null;
   if (loc.name.length < 2) error = 'Location name must be at least 2 characters.';
   else if (!validLat(loc.latitude) || !validLng(loc.longitude)) error = 'Pick the location on the map or enter valid coordinates.';
-  else if (loc.radius_m < 5 || loc.radius_m > 5000) error = 'Radius must be between 5 and 5000 metres.';
+  else if (loc.radius_m < 5 || loc.radius_m > 1000) error = 'Radius must be between 5 and 1000 metres.';
   return { loc, error };
 }
 
@@ -166,7 +167,7 @@ function locationsPage(res, extra = {}) {
     homebases: homebaseList(),
     error: null,
     success: null,
-    form: { radius_m: 50, is_active: 1 },
+    form: { radius_m: RULES.defaultRadiusM, is_active: 1 },
     ...extra
   });
 }
@@ -184,7 +185,7 @@ router.post('/admin/locations', (req, res) => {
     loc.is_active
   );
   logActivity(req.session.user, `Added dip location "${loc.name}"`);
-  locationsPage(res, { success: `Added "${loc.name}". Now add a question for it.` });
+  locationsPage(res, { success: `Added "${loc.name}". Add a puzzle for it, or leave it as a plain dip.` });
 });
 
 function locationEditPage(res, id, extra = {}) {

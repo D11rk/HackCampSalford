@@ -62,11 +62,12 @@
       <p class="empty">This team hasn't completed any dips yet.</p>
     <% } else { %>
       <div class="scroll"><table>
-        <thead><tr><th>Location</th><th>By</th><th>Time</th><th>Result</th><th>Points</th></tr></thead>
+        <thead><tr><th>Location</th><th>By</th><th>Time</th><th>Result</th><th>Present</th><th>Points</th></tr></thead>
         <tbody>
           <% dips.forEach(d => { %>
             <tr><td><b><%= d.location %></b></td><td><%= d.username || '—' %></td><td><%= d.completed_at %></td>
-              <td><span class="pill <%= d.answered_correctly ? 'green' : 'red' %>"><%= d.answered_correctly ? 'Correct' : 'Wrong' %></span></td>
+              <td><%- include('_dip-result', { d }) %></td>
+              <td><%= d.members_present %><% if (d.members_present < expected) { %> <span class="pill amber">Solo</span><% } %></td>
               <td><%= d.points_awarded %></td></tr>
           <% }) %>
         </tbody>

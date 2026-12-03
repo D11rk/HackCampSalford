@@ -72,7 +72,7 @@ async function login(email, password) {
 
 test('every admin page loads for an admin', async () => {
   const cookie = await login('admin@example.com', 'Admin123!');
-  for (const p of ['/admin/dashboard', '/admin/users', '/admin/teams', '/admin/teams/1', '/admin/locations',
+  for (const p of ['/admin/dashboard', '/admin/users', '/admin/teams', '/admin/teams/1', '/admin/locations', '/admin/dips',
     '/admin/questions', '/admin/questions/new', '/admin/homebases', '/admin/rankings', '/admin/reports']) {
     const res = await fetch(base + p, { headers: { cookie } });
     assert.strictEqual(res.status, 200, p);
@@ -122,4 +122,63 @@ test('report downloads as CSV', async () => {
   assert.strictEqual(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/csv/);
   assert.match(await res.text(), /^rank,team/);
+});
+
+const postJson = (cookie, url, data) =>
+  fetch(base + url, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(data) }).then((r) => r.json());
+
+test('a solo dip is allowed but flagged', async () => {
+  const cookie = await login('user@example.com', 'User123!');
+  const checkin = await postJson(cookie, '/user/locations/2/checkin', { lat: 51.5101, lng: -0.134 });
+  assert.strictEqual(checkin.ok, true);
+  assert.strictEqual(checkin.solo, true);
+  const right = checkin.question.options.find((o) => o.text === 'Piano');
+  const dip = await postJson(cookie, '/user/locations/2/answer', { answer_id: right.id });
+  assert.strictEqual(dip.ok, true);
+  assert.strictEqual(dip.solo, true);
+});
+
+test('a location without a puzzle is a plain dip', async () => {
+  const cookie = await login('user@example.com', 'User123!');
+  const checkin = await postJson(cookie, '/user/locations/3/checkin', { lat: 51.5068, lng: -0.1235 });
+  assert.strictEqual(checkin.state, 'dip');
+  const dip = await postJson(cookie, '/user/locations/3/answer', {});
+  assert.strictEqual(dip.ok, true);
+  assert.strictEqual(dip.puzzle, false);
+  assert.ok(dip.points > 0);
+});
+
+test('20 m away is outside the default 15 m radius', async () => {
+  const cookie = await login('user@example.com', 'User123!');
+  const admin = await login('admin@example.com', 'Admin123!');
+  await fetch(base + '/admin/locations', { ...form('name=Radius%20Test&latitude=51.6&longitude=-0.2&is_active=1'), headers: { ...form('').headers, cookie: admin } });
+  const page = await (await fetch(base + '/admin/locations', { headers: { cookie: admin } })).text();
+  const id = [...page.matchAll(/\/admin\/locations\/(\d+)\/edit/g)].pop()[1];
+  const far = await postJson(cookie, `/user/locations/${id}/checkin`, { lat: 51.60018, lng: -0.2 });
+  assert.strictEqual(far.state, 'too_far');
+  const near = await postJson(cookie, `/user/locations/${id}/checkin`, { lat: 51.6001, lng: -0.2 });
+  assert.strictEqual(near.ok, true);
+});
+
+test('a player without a team can choose one', async () => {
+  const admin = await login('admin@example.com', 'Admin123!');
+  await fetch(base + '/admin/users', {
+    ...form('username=newbie&email=newbie%40example.com&password=Password1&role=user'),
+    headers: { ...form('').headers, cookie: admin }
+  });
+  const cookie = await login('newbie@example.com', 'Password1');
+  let page = await (await fetch(base + '/user/dashboard', { headers: { cookie } })).text();
+  assert.match(page, /Which team are you competing with/);
+  await fetch(base + '/user/team', { ...form('team_id=1'), headers: { ...form('').headers, cookie } });
+  page = await (await fetch(base + '/user/dashboard', { headers: { cookie } })).text();
+  assert.match(page, /Team Alpha/);
+  assert.doesNotMatch(page, /Which team are you competing with/);
+});
+
+test('players can complete the event at their home base', async () => {
+  const cookie = await login('user@example.com', 'User123!');
+  const far = await postJson(cookie, '/user/finish', { lat: 51.52, lng: -0.12 });
+  assert.strictEqual(far.ok, false);
+  const done = await postJson(cookie, '/user/finish', { lat: 51.5074, lng: -0.1278 });
+  assert.strictEqual(done.ok, true);
 });

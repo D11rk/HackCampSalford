@@ -19,6 +19,7 @@
         <a class="card tool" href="/admin/locations"><h3>Dipping locations</h3><p>Add locations and view them on the map.</p></a>
         <a class="card tool" href="/admin/questions"><h3>Questions &amp; puzzles</h3><p>Create the challenges for each location.</p></a>
         <a class="card tool" href="/admin/homebases"><h3>Homebases</h3><p>Set up homebases and finish points for teams.</p></a>
+        <a class="card tool" href="/admin/dips"><h3>Dip log</h3><p>When and who dipped at each location, including solo dips.</p></a>
         <a class="card tool" href="/admin/rankings"><h3>Rankings</h3><p>Live leaderboard of every team.</p></a>
         <a class="card tool" href="/admin/reports"><h3>Reports</h3><p>Download dip logs, results and activity.</p></a>
       </div>
@@ -53,7 +54,7 @@
       <% } %>
       <p class="hint">While no timer is set, teams can play freely. Once the timer ends, no more dips can be completed.</p>
 
-      <h2 class="mt-lg">Latest dips</h2>
+      <h2 class="mt-lg">Latest dips <a class="small" href="/admin/dips" style="font-weight:400">see all</a></h2>
       <% if (!recent.length) { %>
         <p class="empty">No dips yet.</p>
       <% } else { %>

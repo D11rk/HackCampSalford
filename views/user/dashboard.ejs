@@ -2,36 +2,48 @@
 <div class="wrap page">
   <p class="eyebrow">Player dashboard</p>
   <h1>Welcome, <%= user.username %></h1>
+  <% if (teamError) { %><p class="alert"><%= teamError %></p><% } %>
 
   <% if (!team) { %>
-    <p class="notice">You haven&rsquo;t been added to a team yet. Ask an admin to assign you to one.</p>
+    <!-- Contestants choose which team they are competing with -->
+    <div class="card bordered team-pick">
+      <h2>Which team are you competing with?</h2>
+      <% if (!teams.length) { %>
+        <p class="empty">No teams have been set up yet. Ask the organiser.</p>
+      <% } else { %>
+        <form action="/user/team" method="POST">
+          <% teams.forEach((t, i) => { %>
+            <label class="choice"><input type="radio" name="team_id" value="<%= t.id %>" required <%= i === 0 ? 'autofocus' : '' %>>
+              <span><b><%= t.name %></b> <span class="small muted"><%= t.members %> member<%= t.members === 1 ? '' : 's' %></span></span></label>
+          <% }) %>
+          <button class="btn btn-block mt">Join team</button>
+        </form>
+      <% } %>
+    </div>
   <% } else { %>
-    <% if (team.finished_at) { %><p class="notice"><b><%= team.name %> has finished!</b> Finish time: <%= team.finished_at %>.</p><% } %>
-    <% if (event.status === 'ended') { %><p class="alert">The challenge has ended. No more dips can be completed.</p><% } %>
-  <% } %>
+    <% if (team.finished_at) { %><p class="notice"><b><%= team.name %> has completed the event!</b> Finish time: <%= team.finished_at %>.</p><% } %>
+    <% if (event.status === 'ended') { %><p class="alert">The challenge has ended. No more dips can be logged.</p><% } %>
 
-  <div class="cards">
-    <div class="card stat"><span class="label">Team</span><strong><%= team ? team.name : '—' %></strong></div>
-    <div class="card stat"><span class="label">Homebase</span><strong style="font-size:1.15rem"><%= team && team.homebase ? team.homebase : '—' %></strong></div>
+  <div class="cards player-stats">
+    <div class="card stat"><span class="label">Team</span><strong><%= team.name %></strong></div>
+    <div class="card stat"><span class="label">Homebase</span><strong class="stat-sm"><%= team.homebase || '—' %></strong></div>
     <div class="card stat"><span class="label">Dips completed</span><strong><%= progress.dips %> of <%= progress.total %></strong></div>
     <div class="card stat">
       <span class="label"><%= next ? 'Next location' : 'Points' %></span>
-      <strong style="<%= next ? 'font-size:1.15rem' : '' %>"><%= next ? next.name : progress.points %></strong>
+      <strong class="<%= next ? 'stat-sm' : '' %>"><%= next ? next.name : progress.points %></strong>
     </div>
   </div>
 
-  <% if (team) { %>
-  <% if (event.status === 'running') { %>
-    <p class="small muted mt">Time left: <b id="timer" data-end="<%= event.end %>">--:--:--</b> &middot; Points: <b><%= progress.points %></b><% if (rank) { %> &middot; Rank: <b><%= rank.rank %> of <%= rank.of %></b><% } %></p>
-  <% } else { %>
-    <p class="small muted mt">Points: <b><%= progress.points %></b><% if (rank) { %> &middot; Rank: <b><%= rank.rank %> of <%= rank.of %></b><% } %></p>
-  <% } %>
+  <p class="small muted mt">
+    <% if (event.status === 'running') { %>Time left: <b id="timer" data-end="<%= event.end %>">--:--:--</b> &middot; <% } %>
+    Points: <b><%= progress.points %></b><% if (rank) { %> &middot; Rank: <b><%= rank.rank %> of <%= rank.of %></b><% } %>
+  </p>
 
   <div class="split wide-left mt">
     <div class="card">
       <h2>Team map</h2>
       <div id="map" class="map tall"></div>
-      <p class="hint">Locations are numbered in the order your team should visit them. Tap a pin to open its challenge. HB marks your homebase.</p>
+      <p class="hint">Locations are numbered in the order your team should visit them. Tap a pin to dip. HB marks your homebase.</p>
     </div>
     <div class="stack">
       <div class="card">
@@ -41,7 +53,19 @@
             <li><%= m.username %><% if (m.id === user.id) { %><span class="pill red">You</span><% } else { %><span class="pill">Player</span><% } %></li>
           <% }) %>
         </ul>
-        <p class="hint">At least <%= Math.min(rules.minMembersPresent, members.length) %> of you must check in at a location to unlock its challenge.</p>
+        <p class="hint">Dip with at least <%= rules.expectedMembersPresent %> of your team at each location. Solo dips are logged and may be penalised.</p>
+        <% if (canChooseTeam && teams.length > 1) { %>
+          <details class="mt">
+            <summary class="small">Wrong team?</summary>
+            <form action="/user/team" method="POST" class="row-form mt">
+              <select name="team_id" aria-label="Team">
+                <% teams.forEach(t => { %><option value="<%= t.id %>" <%= t.id === team.id ? 'selected' : '' %>><%= t.name %></option><% }) %>
+              </select>
+              <button class="btn btn-sm btn-ghost">Switch</button>
+            </form>
+            <p class="hint">You can switch until the challenge starts.</p>
+          </details>
+        <% } %>
       </div>
       <div class="card">
         <h2>Homebase</h2>
@@ -51,10 +75,10 @@
         <% } else { %>
           <p class="empty">Not set yet.</p>
         <% } %>
-        <% if (finish) { %>
-          <p class="small muted">Finish at <b><%= finish.name %></b> when you&rsquo;re done.</p>
+        <% if (endPoints.length) { %>
+          <p class="small muted">When you're done, return to <b><%= endPoints.map(p => p.name).join('</b> or <b>') %></b> to complete the event.</p>
           <% if (!team.finished_at && event.status !== 'ended') { %>
-            <button type="button" class="btn btn-block btn-dark" id="finish-btn" data-confirm-text="Finish now? Your team can't complete any more dips after this.">We&rsquo;re back &mdash; finish</button>
+            <button type="button" class="btn btn-block btn-dark" id="finish-btn" data-confirm-text="Complete the event now? Your team can't log any more dips after this.">Complete event</button>
             <p class="small" id="finish-msg" role="status"></p>
           <% } %>
         <% } %>
@@ -73,11 +97,10 @@
             <span class="loc-name"><span class="loc-num <%= l.done ? 'done' : '' %>"><%= String(i + 1).padStart(2, '0') %></span><%= l.name %></span>
             <span class="btn-row">
               <% if (l.done) { %>
-                <span class="pill <%= l.correct ? 'green' : 'red' %>"><%= l.correct ? 'Correct · +' + l.points : 'Done · 0 pts' %></span>
-              <% } else if (!l.ready) { %>
-                <span class="pill">Coming soon</span>
+                <% if (l.plain_done) { %><span class="pill green">Dipped · +<%= l.points %></span>
+                <% } else { %><span class="pill <%= l.correct ? 'green' : 'red' %>"><%= l.correct ? 'Correct · +' + l.points : 'Wrong · 0' %></span><% } %>
               <% } %>
-              <button type="button" class="btn btn-sm <%= l.done ? 'btn-ghost' : '' %>" data-open="<%= l.id %>"><%= l.done ? 'View' : 'Open' %></button>
+              <button type="button" class="btn btn-sm <%= l.done ? 'btn-ghost' : '' %>" data-open="<%= l.id %>"><%= l.done ? 'View' : (l.has_puzzle ? 'Open' : 'Dip') %></button>
             </span>
           </li>
         <% }) %>
@@ -87,7 +110,8 @@
   <% } %>
 </div>
 
-<!-- Question pop-up -->
+<% if (team) { %>
+<!-- Dip / puzzle pop-up -->
 <dialog class="modal" id="dip-modal" aria-labelledby="dip-title">
   <div class="modal-head">
     <h2 id="dip-title">Location</h2>
@@ -96,12 +120,12 @@
   <div class="modal-body" id="dip-body"></div>
 </dialog>
 
-<% if (team) { %>
 <script type="application/json" id="map-data"><%- safeJson({
   locations,
   homebase: team.homebase ? { name: team.homebase, lat: team.hb_lat, lng: team.hb_lng } : null,
   finish: team.finish ? { name: team.finish, lat: team.fin_lat, lng: team.fin_lng } : null,
-  locked: !!team.finished_at || event.status === 'ended'
+  locked: !!team.finished_at || event.status === 'ended',
+  expected: rules.expectedMembersPresent
 }) %></script>
 <script>
 (function () {
@@ -113,7 +137,7 @@
   const map = DipMap.create('map');
   const pts = [];
   const route = [];
-  data.locations.forEach((l, i) => {
+  data.locations.forEach((l) => {
     const m = DipMap.pin(map, l.latitude, l.longitude, byId[l.id].num, l.done ? 'done' : '');
     m.on('click', () => openDip(l.id));
     DipMap.circle(map, l.latitude, l.longitude, l.radius_m);
@@ -168,8 +192,13 @@
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     try { return await res.json(); } catch { return { ok: false, message: 'Something went wrong. Please try again.' }; }
   }
+  const presentLine = (r) =>
+    '<p class="' + (r.solo ? 'alert' : 'hint') + '">' +
+    (r.solo
+      ? 'Only ' + esc(r.present.join(', ')) + ' checked in. You can still dip, but it will be logged as a solo dip and may be penalised. Ask a teammate to press "I\'m here" too.'
+      : 'Checked in: ' + esc(r.present.join(', ')) + '.') + '</p>';
 
-  // ----- Question pop-up -----
+  // ----- Dip pop-up -----
   const modal = document.getElementById('dip-modal');
   const body = document.getElementById('dip-body');
   let changed = false;
@@ -183,17 +212,17 @@
     const l = byId[id];
     document.getElementById('dip-title').textContent = l.num + ' · ' + l.name;
     if (l.done) {
-      body.innerHTML = '<div class="result"><strong>' + (l.correct ? 'Completed ✓' : 'Completed') + '</strong>' +
-        '<p class="muted">Your team earned ' + (l.points || 0) + ' points here.</p></div>';
+      body.innerHTML = '<div class="result"><strong>Dipped ✓</strong>' +
+        '<p class="muted">Your team earned ' + (l.points || 0) + ' points here' +
+        (l.members_present < data.expected ? ' (solo dip)' : '') + '.</p></div>';
     } else if (data.locked) {
-      body.innerHTML = '<p class="muted">Dips are closed for your team.</p>';
-    } else if (!l.ready) {
-      body.innerHTML = '<p class="muted">This challenge isn\'t ready yet. Try another location.</p>';
+      body.innerHTML = '<p class="muted">Dipping is closed for your team.</p>';
     } else {
       body.innerHTML =
-        '<p class="muted" style="margin-top:0">Get within <b>' + l.radius_m + ' m</b> of this location with your team, then check in to unlock the challenge.</p>' +
+        '<p class="muted" style="margin-top:0">Get within <b>' + l.radius_m + ' m</b> of this location, then press the button. ' +
+        (l.has_puzzle ? 'You\'ll get a puzzle to answer.' : 'There\'s no puzzle here &mdash; you just dip.') + '</p>' +
         '<p id="dip-msg" role="status"></p>' +
-        '<button type="button" class="btn btn-block" id="checkin-btn">I\'m here &mdash; check in</button>';
+        '<button type="button" class="btn btn-block" id="checkin-btn">I\'m here</button>';
       document.getElementById('checkin-btn').addEventListener('click', () => checkIn(id));
     }
     modal.showModal();
@@ -205,20 +234,28 @@
     btn.disabled = true; btn.textContent = 'Checking your location…';
     msg.className = ''; msg.textContent = '';
     try {
-      const pos = await getPosition();
-      const r = await post('/user/locations/' + id + '/checkin', pos);
-      if (r.ok && r.state === 'question') return showQuestion(id, r.question, r.present);
+      const r = await post('/user/locations/' + id + '/checkin', await getPosition());
+      if (r.ok && r.state === 'question') return showQuestion(id, r);
+      if (r.ok && r.state === 'dip') return showDip(id, r);
       if (r.state === 'done') changed = true;
-      msg.className = r.state === 'waiting' ? 'notice' : 'alert';
-      msg.textContent = r.message + (r.present && r.present.length ? ' Here: ' + r.present.join(', ') + '.' : '');
-      btn.textContent = r.state === 'waiting' ? 'Check again' : 'Try again';
+      msg.className = 'alert'; msg.textContent = r.message;
     } catch (e) {
-      msg.className = 'alert'; msg.textContent = e.message; btn.textContent = 'Try again';
+      msg.className = 'alert'; msg.textContent = e.message;
     }
-    btn.disabled = false;
+    btn.textContent = 'Try again'; btn.disabled = false;
   }
 
-  function showQuestion(id, q, present) {
+  function showDip(id, r) {
+    body.innerHTML =
+      '<div class="result"><strong>You\'re here!</strong><p class="muted">Press Dip to log your team at this location (+' + r.points + ' points).</p></div>' +
+      presentLine(r) + '<p id="answer-msg" role="status"></p>' +
+      '<button type="button" class="btn btn-block" id="dip-btn">Dip</button>';
+    const btn = document.getElementById('dip-btn');
+    btn.addEventListener('click', async () => { btn.disabled = true; submit(id, {}, btn); });
+  }
+
+  function showQuestion(id, r) {
+    const q = r.question;
     const typed = !q.options.length;
     body.innerHTML =
       '<p class="eyebrow">' + (q.type === 'puzzle' ? 'Puzzle' : 'Question') + ' · ' + q.points + ' points</p>' +
@@ -227,29 +264,33 @@
       (typed
         ? '<label for="answer-text">Your answer</label><input id="answer-text" name="answer_text" autocomplete="off" required>'
         : q.options.map((o) => '<label class="choice"><input type="radio" name="answer_id" value="' + o.id + '" required> ' + esc(o.text) + '</label>').join('')) +
-      '<p class="hint">One attempt per team. Checked in: ' + esc(present.join(', ')) + '.</p>' +
+      presentLine(r) + '<p class="hint">One attempt per team.</p>' +
       '<p id="answer-msg" role="status"></p>' +
-      '<button class="btn btn-block mt">Submit answer</button></form>';
+      '<button class="btn btn-block mt">Submit answer &amp; dip</button></form>';
     const form = document.getElementById('answer-form');
-    form.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
       const btn = form.querySelector('button');
       btn.disabled = true;
-      const payload = typed ? { answer_text: form.answer_text.value } : { answer_id: (form.querySelector('input[name=answer_id]:checked') || {}).value };
-      const r = await post('/user/locations/' + id + '/answer', payload);
-      if (r.ok || r.state === 'done') {
-        changed = true;
-        body.innerHTML = '<div class="result"><strong>' + (r.ok ? (r.correct ? 'Correct!' : 'Not quite') : 'Already done') + '</strong>' +
-          '<p class="muted">' + esc(r.message) + '</p><button type="button" class="btn" id="done-btn">Back to map</button></div>';
-        document.getElementById('done-btn').addEventListener('click', () => modal.close());
-      } else {
-        const m = document.getElementById('answer-msg');
-        m.className = 'alert'; m.textContent = r.message; btn.disabled = false;
-      }
+      submit(id, typed ? { answer_text: form.answer_text.value } : { answer_id: (form.querySelector('input[name=answer_id]:checked') || {}).value }, btn);
     });
   }
 
-  // ----- Finish -----
+  async function submit(id, payload, btn) {
+    const r = await post('/user/locations/' + id + '/answer', payload);
+    if (r.ok || r.state === 'done') {
+      changed = true;
+      const title = !r.ok ? 'Already dipped' : !r.puzzle ? 'Dipped!' : r.correct ? 'Correct!' : 'Not quite';
+      body.innerHTML = '<div class="result"><strong>' + title + '</strong>' +
+        '<p class="muted">' + esc(r.message) + '</p><button type="button" class="btn" id="done-btn">Back to map</button></div>';
+      document.getElementById('done-btn').addEventListener('click', () => modal.close());
+    } else {
+      const m = document.getElementById('answer-msg');
+      m.className = 'alert'; m.textContent = r.message; btn.disabled = false;
+    }
+  }
+
+  // ----- Complete event -----
   const finishBtn = document.getElementById('finish-btn');
   if (finishBtn) finishBtn.addEventListener('click', async () => {
     if (!confirm(finishBtn.dataset.confirmText)) return;

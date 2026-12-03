@@ -17,7 +17,7 @@
     <% } else { %>
     <div class="scroll">
       <table>
-        <thead><tr><th>Rank</th><th>Team</th><th>Score</th><th>Dips</th><th>Puzzles correct</th><th>Finish time</th><th>Status</th></tr></thead>
+        <thead><tr><th>Rank</th><th>Team</th><th>Score</th><th>Dips</th><th>Puzzles correct</th><th>Solo dips</th><th>Finish time</th><th>Status</th></tr></thead>
         <tbody>
         <% teams.forEach(t => { %>
           <tr>
@@ -26,6 +26,7 @@
             <td><b><%= t.score %></b></td>
             <td><%= t.dips %> / <%= t.totalLocations %></td>
             <td><%= t.correct %></td>
+            <td><% if (t.solo) { %><a class="pill amber" href="/admin/dips?team=<%= t.id %>&solo=1"><%= t.solo %></a><% } else { %>0<% } %></td>
             <td><%= t.finished_at || '-' %></td>
             <td><span class="pill <%= t.status === 'Finished' ? 'green' : t.status === 'In progress' ? 'red' : '' %>"><%= t.status %></span></td>
           </tr>
@@ -33,7 +34,7 @@
         </tbody>
       </table>
     </div>
-    <p class="hint">Ranked by score. Ties go to the team that finished (or made its last dip) first.</p>
+    <p class="hint">Ranked by score. Ties go to the team that finished (or made its last dip) first. Solo dips are not penalised automatically &mdash; apply any penalty yourself.</p>
     <% } %>
   </div>
 </div>

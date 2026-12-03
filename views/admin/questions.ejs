@@ -7,7 +7,7 @@
   </div>
   <% if (success) { %><p class="notice"><%= success %></p><% } %>
   <% if (uncovered.length) { %>
-    <p class="alert">No question yet for: <%= uncovered.map(u => u.name).join(', ') %>. Players can't complete those dips until one is added.</p>
+    <p class="notice">Plain dips (no puzzle, players just press Dip): <%= uncovered.map(u => u.name).join(', ') %>.</p>
   <% } %>
 
   <div class="card bordered">
