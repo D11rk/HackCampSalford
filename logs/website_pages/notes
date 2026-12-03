@@ -1,0 +1,59 @@
+Features
+
+login_page
+enter email address
+enter password
+press "Event rules" to go to event rules page
+press "How it works" to go to how it works page
+press login button to go to user dashboard or admin dashboard
+
+Remove "New to dip radius? Create an account"
+Remove "Forgot password?"
+
+
+homepage
+go to how it works page by pressing "How it works"
+go to event rules by pressing "Event rules"
+Go to login page by pressing "Login" button
+
+user_dashboard
+
+the yellow highlighted parts do not need to be there, since everything is on this one page
+
+Go to homepage by pressing logo
+In the team members box all the team members should be visible
+Everyone has the same homebase but its under question for now
+Everything else apart from the highlighted part should be implemented
+
+admin_dashboard
+Ranking and reports should link to its own respective page
+Same with all the manage options
+A challenge timer should be visible on the admin dashboard on the right hand side
+Either there should be a separate page for the map or it should be underneath the dashboard
+
+homebase
+should the admin be able to create a brand new homebase or should they be predetermined and the admin just assigns said homebases to the teams present
+
+teams
+Add user into team
+Thought - teams page is used to assign homebases to teams
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+at least two members need to present at a dip location and if there is only one person present then the penalty is being unable to do the question and being delayed in doing so.
+
+
+
+
