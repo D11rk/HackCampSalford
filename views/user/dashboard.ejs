@@ -1,4 +1,20 @@
 <%- include('../partials/header') %>
-<h1>Your Dashboard</h1>
-<p>Welcome, <%= user.username %>. Map, questions, team info and progress go here.</p>
+<div class="wrap page">
+  <p class="eyebrow">Player dashboard</p>
+  <h1>Welcome, <%= user.username %></h1>
+  <% if (!team) { %><p class="notice">You haven&rsquo;t been added to a team yet. Ask an admin to assign you to one.</p><% } %>
+  <div class="cards">
+    <div class="card stat"><span class="label">Your team</span><strong><%= team ? team.name : '—' %></strong></div>
+    <div class="card stat"><span class="label">Homebase</span><strong><%= team && team.homebase ? team.homebase : '—' %></strong></div>
+    <div class="card stat"><span class="label">Dips completed</span><strong><%= progress.dips %></strong></div>
+    <div class="card stat"><span class="label">Points</span><strong><%= progress.points %></strong></div>
+  </div>
+  <h2>Your tools</h2>
+  <div class="cards">
+    <div class="card tool soon"><h3>Team map</h3><p>Find your next dip.</p><span class="tag">Coming soon</span></div>
+    <div class="card tool soon"><h3>Dipping locations</h3><p>See where your team can dip.</p><span class="tag">Coming soon</span></div>
+    <div class="card tool soon"><h3>Questions &amp; puzzles</h3><p>Unlock the challenge on arrival.</p><span class="tag">Coming soon</span></div>
+    <div class="card tool soon"><h3>Team members</h3><p>See who is on your team.</p><span class="tag">Coming soon</span></div>
+  </div>
+</div>
 <%- include('../partials/footer') %>

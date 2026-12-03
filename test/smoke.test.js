@@ -36,12 +36,18 @@ test('admin dashboard redirects when logged out', async () => {
 });
 
 test('wrong password is rejected', async () => {
-  const res = await fetch(base + '/login', form('username=admin&password=wrong'));
+  const res = await fetch(base + '/login', form('email=admin@example.com&password=wrong'));
   assert.strictEqual(res.status, 401);
 });
 
-test('admin login redirects to admin dashboard', async () => {
-  const res = await fetch(base + '/login', form('username=admin&password=Admin123!'));
+test('admin login goes to admin dashboard', async () => {
+  const res = await fetch(base + '/login', form('email=admin@example.com&password=Admin123!'));
   assert.strictEqual(res.status, 302);
   assert.strictEqual(res.headers.get('location'), '/admin/dashboard');
+});
+
+test('player login goes to user dashboard', async () => {
+  const res = await fetch(base + '/login', form('email=user@example.com&password=User123!'));
+  assert.strictEqual(res.status, 302);
+  assert.strictEqual(res.headers.get('location'), '/user/dashboard');
 });

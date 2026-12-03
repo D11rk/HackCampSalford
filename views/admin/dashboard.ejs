@@ -1,4 +1,21 @@
 <%- include('../partials/header') %>
-<h1>Admin Dashboard</h1>
-<p>Welcome, <%= user.username %>. Admin features (teams, locations, questions, homebases, rankings...) go here.</p>
+<div class="wrap page">
+  <p class="eyebrow">Admin dashboard</p>
+  <h1>Welcome, <%= user.username %></h1>
+  <div class="cards">
+    <div class="card stat"><span class="label">Users</span><strong><%= stats.users %></strong></div>
+    <div class="card stat"><span class="label">Teams</span><strong><%= stats.teams %></strong></div>
+    <div class="card stat"><span class="label">Dip locations</span><strong><%= stats.locations %></strong></div>
+    <div class="card stat"><span class="label">Dips completed</span><strong><%= stats.dips %></strong></div>
+  </div>
+  <h2>Manage</h2>
+  <div class="cards">
+    <a class="card tool" href="/admin/users"><h3>Users</h3><p>Add players and admins, assign teams, reset passwords.</p></a>
+    <div class="card tool soon"><h3>Teams</h3><p>Create and manage teams.</p><span class="tag">Coming soon</span></div>
+    <div class="card tool soon"><h3>Dipping locations</h3><p>Add locations and view them on the map.</p><span class="tag">Coming soon</span></div>
+    <div class="card tool soon"><h3>Questions &amp; puzzles</h3><p>Create the challenges for each location.</p><span class="tag">Coming soon</span></div>
+    <div class="card tool soon"><h3>Homebases</h3><p>Set up and assign team homebases.</p><span class="tag">Coming soon</span></div>
+    <div class="card tool soon"><h3>Rankings &amp; reports</h3><p>Team results and activity.</p><span class="tag">Coming soon</span></div>
+  </div>
+</div>
 <%- include('../partials/footer') %>

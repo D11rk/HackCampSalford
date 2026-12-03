@@ -1,0 +1,21 @@
+<%- include('partials/header') %>
+<section class="auth-bg">
+  <div class="card auth-card">
+    <h1>Create an account</h1>
+    <p class="muted">Join Dip Radius as a player.</p>
+    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+    <form action="/register" method="POST">
+      <label for="username">Name</label>
+      <input type="text" id="username" name="username" value="<%= form.username || '' %>" required autofocus>
+      <label for="email">Email address</label>
+      <input type="email" id="email" name="email" placeholder="you@example.com" value="<%= form.email || '' %>" required>
+      <label for="password">Password (8+ characters)</label>
+      <input type="password" id="password" name="password" minlength="8" required>
+      <label for="confirm">Confirm password</label>
+      <input type="password" id="confirm" name="confirm" minlength="8" required>
+      <button type="submit" class="btn btn-block mt">Create account &rarr;</button>
+    </form>
+    <p class="center small muted">Already have an account? <a href="/login"><b>Log in</b></a></p>
+  </div>
+</section>
+<%- include('partials/footer') %>

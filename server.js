@@ -20,7 +20,7 @@ app.use(
   })
 );
 
-// Makes `user` available in every template (for the navbar)
+// Makes `user` available in every template (navbar shows different links per role)
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
   next();
@@ -28,6 +28,7 @@ app.use((req, res, next) => {
 
 app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/dashboards'));
+app.use('/', require('./routes/admin'));
 
 app.use((req, res) => res.status(404).render('404', { title: 'Not found' }));
 

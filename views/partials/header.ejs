@@ -3,22 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= typeof title !== 'undefined' ? title + ' | ' : '' %>Dipping App</title>
+  <title><%= typeof title !== 'undefined' ? title + ' | ' : '' %>Dip Radius</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-<header class="navbar">
-  <a class="brand" href="/">Dipping<span>App</span></a>
-  <nav>
-    <a href="/">Home</a>
-    <% if (user) { %>
-      <a href="<%= user.role === 'admin' ? '/admin/dashboard' : '/user/dashboard' %>">Dashboard</a>
-      <form action="/logout" method="POST" class="inline">
-        <button type="submit" class="btn btn-outline">Log out (<%= user.username %>)</button>
-      </form>
-    <% } else { %>
-      <a class="btn" href="/login">Log in</a>
-    <% } %>
-  </nav>
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="logo" href="/">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#e11d2e" stroke-width="4"/><circle cx="18" cy="18" r="6" fill="#e11d2e"/></svg>
+      <span>Dip Radius</span>
+    </a>
+    <nav class="links">
+      <a href="/#how-it-works">How it works</a>
+      <a href="/event-rules">Event rules</a>
+      <% if (user && user.role === 'admin') { %>
+        <a href="/admin/dashboard">Admin dashboard</a>
+        <a href="/admin/users">Users</a>
+      <% } else if (user) { %>
+        <a href="/user/dashboard">My dashboard</a>
+      <% } %>
+    </nav>
+    <div class="actions">
+      <% if (user) { %>
+        <span class="badge <%= user.role %>"><%= user.role === 'admin' ? 'Admin' : 'Player' %></span>
+        <form action="/logout" method="POST"><button type="submit" class="btn btn-sm btn-ghost">Log out</button></form>
+      <% } else { %>
+        <a class="btn btn-sm" href="/login">Log in</a>
+      <% } %>
+    </div>
+  </div>
 </header>
-<main class="container">
+<main>

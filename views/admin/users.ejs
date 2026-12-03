@@ -1,0 +1,60 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow">Admin</p>
+  <h1>Manage users</h1>
+  <% if (error) { %><p class="alert"><%= error %></p><% } %>
+  <% if (success) { %><p class="notice"><%= success %></p><% } %>
+
+  <div class="card">
+    <h2>Add a user</h2>
+    <form action="/admin/users" method="POST" class="grid-form">
+      <div><label>Name</label><input name="username" required></div>
+      <div><label>Email</label><input type="email" name="email" required></div>
+      <div><label>Temporary password</label><input type="password" name="password" minlength="8" required></div>
+      <div><label>Role</label>
+        <select name="role"><option value="user">Player (standard user)</option><option value="admin">Admin</option></select>
+      </div>
+      <div><label>Team (players only)</label>
+        <select name="team_id"><option value="">No team</option>
+          <% teams.forEach(t => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %>
+        </select>
+      </div>
+      <div class="end"><button class="btn">Add user</button></div>
+    </form>
+  </div>
+
+  <div class="card table-card">
+    <h2>All users (<%= users.length %>)</h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team</th><th>Reset password</th></tr></thead>
+      <tbody>
+      <% users.forEach(u => { %>
+        <tr>
+          <td><%= u.username %></td>
+          <td><%= u.email %></td>
+          <td><span class="badge <%= u.role %>"><%= u.role === 'admin' ? 'Admin' : 'Player' %></span></td>
+          <td>
+            <% if (u.role === 'user') { %>
+              <form action="/admin/users/<%= u.id %>/team" method="POST" class="row-form">
+                <select name="team_id"><option value="">No team</option>
+                  <% teams.forEach(t => { %><option value="<%= t.id %>" <%= t.id === u.team_id ? 'selected' : '' %>><%= t.name %></option><% }) %>
+                </select>
+                <button class="btn btn-sm btn-ghost">Save</button>
+              </form>
+            <% } else { %>&mdash;<% } %>
+          </td>
+          <td>
+            <form action="/admin/users/<%= u.id %>/password" method="POST" class="row-form">
+              <input type="password" name="password" placeholder="New password" minlength="8" required>
+              <button class="btn btn-sm btn-ghost">Reset</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>
