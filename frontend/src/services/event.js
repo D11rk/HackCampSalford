@@ -1,4 +1,3 @@
-
 import {
     getCheckpoints,
     getCheckpointById,
