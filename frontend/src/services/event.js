@@ -29,7 +29,7 @@ let currentEvent = null;
 const dippingRecords = [];
 const completedTeams = [];
 
-// Create a new event
+// Creates new event
 export function createEvent(eventName) {
 
     if (typeof eventName !== "string" ||
@@ -56,14 +56,14 @@ export function createEvent(eventName) {
     return structuredClone(currentEvent);
 }
 
-// Retrieve the current event
+// Retrieves the current event
 export function getCurrentEvent() {
     return currentEvent
         ? structuredClone(currentEvent)
         : null;
 }
 
-// Start the event
+// Starts the event
 export function startEvent() {
 
     if (!currentEvent) {
@@ -88,7 +88,7 @@ export function startEvent() {
     return structuredClone(currentEvent);
 }
 
-// Retrieve the elapsed event time
+// Retrieves the elapsed event time
 export function getEventTime() {
 
     if (!currentEvent?.startTime) {
@@ -101,7 +101,7 @@ export function getEventTime() {
     );
 }
 
-// Save a locally validated dipping record
+// Saves a locally validated dipping record
 export function recordDip(record) {
 
     if (currentEvent?.status !== "active") {
@@ -157,12 +157,12 @@ export function recordDip(record) {
     return structuredClone(dip);
 }
 
-// Retrieve all dipping activity
+// Retrieves all dipping activity
 export function getDippingRecords() {
     return structuredClone(dippingRecords);
 }
 
-// Retrieve completed checkpoints for a team
+// Retrieves completed checkpoints for a team
 export function getCompletedCheckpoints(teamId) {
 
     return dippingRecords
@@ -170,7 +170,7 @@ export function getCompletedCheckpoints(teamId) {
         .map(record => record.checkpointId);
 }
 
-// Calculate a team's progress
+// Calculates a team's progress
 export function getTeamProgress(teamId) {
 
     if (!getTeamById(teamId)) {
