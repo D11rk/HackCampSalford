@@ -1,6 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db/database');
+const { logActivity } = require('../lib/helpers');
 
 const router = express.Router();
 
@@ -33,6 +34,7 @@ router.post('/login', (req, res) => {
   req.session.regenerate((err) => {
     if (err) return res.status(500).send('Session error');
     req.session.user = { id: user.id, username: user.username, role: user.role, team_id: user.team_id };
+    logActivity(req.session.user, 'Signed in');
     res.redirect(homeFor(user.role)); // admin -> admin home, user -> player home
   });
 });

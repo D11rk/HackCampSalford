@@ -5,7 +5,7 @@
   <% if (error) { %><p class="alert"><%= error %></p><% } %>
   <% if (success) { %><p class="notice"><%= success %></p><% } %>
 
-  <div class="card">
+  <div class="card bordered">
     <h2>Add a user</h2>
     <form action="/admin/users" method="POST" class="grid-form">
       <div><label>Name</label><input name="username" required></div>
@@ -23,11 +23,11 @@
     </form>
   </div>
 
-  <div class="card table-card">
+  <div class="card bordered table-card">
     <h2>All users (<%= users.length %>)</h2>
     <div class="scroll">
     <table>
-      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team</th><th>Reset password</th></tr></thead>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team</th><th>Reset password</th><th></th></tr></thead>
       <tbody>
       <% users.forEach(u => { %>
         <tr>
@@ -49,6 +49,13 @@
               <input type="password" name="password" placeholder="New password" minlength="8" required>
               <button class="btn btn-sm btn-ghost">Reset</button>
             </form>
+          </td>
+          <td class="actions-cell">
+            <% if (u.id !== user.id) { %>
+              <form action="/admin/users/<%= u.id %>/delete" method="POST" class="inline" data-confirm="Delete <%= u.username %>? This cannot be undone.">
+                <button class="btn btn-sm btn-danger-ghost">Delete</button>
+              </form>
+            <% } %>
           </td>
         </tr>
       <% }) %>

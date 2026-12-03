@@ -1,0 +1,36 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow"><a href="/admin/locations">Locations</a> / Edit</p>
+  <h1><%= location.name %></h1>
+  <% if (error) { %><p class="alert"><%= error %></p><% } %>
+
+  <div class="split wide-left mt">
+    <div class="card">
+      <div id="map" class="map tall"></div>
+      <p class="hint">Click the map to move this location.</p>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h2>Details</h2>
+        <%- include('_location-form', { action: '/admin/locations/' + location.id, form, submitLabel: 'Save location' }) %>
+      </div>
+      <div class="card">
+        <h2>Questions here (<%= questions.length %>)</h2>
+        <% if (!questions.length) { %><p class="empty">No question yet &mdash; players can't complete this dip until there is one.</p><% } %>
+        <ul class="member-list">
+          <% questions.forEach(q => { %>
+            <li><span><%= q.question_text %></span><a class="btn btn-sm btn-ghost" href="/admin/questions/<%= q.id %>/edit">Edit</a></li>
+          <% }) %>
+        </ul>
+        <a class="btn btn-sm btn-ghost mt" href="/admin/questions/new?location=<%= location.id %>">+ Add question</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const map = DipMap.create('map', [<%= Number(location.latitude) %>, <%= Number(location.longitude) %>]);
+  map.setZoom(17);
+  DipMap.circle(map, <%= Number(location.latitude) %>, <%= Number(location.longitude) %>, <%= Number(location.radius_m) %>);
+  DipMap.picker(map, document.getElementById('latitude'), document.getElementById('longitude'));
+</script>
+<%- include('../partials/footer') %>

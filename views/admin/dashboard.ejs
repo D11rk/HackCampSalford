@@ -2,20 +2,112 @@
 <div class="wrap page">
   <p class="eyebrow">Admin dashboard</p>
   <h1>Welcome, <%= user.username %></h1>
-  <div class="cards">
-    <div class="card stat"><span class="label">Users</span><strong><%= stats.users %></strong></div>
-    <div class="card stat"><span class="label">Teams</span><strong><%= stats.teams %></strong></div>
-    <div class="card stat"><span class="label">Dip locations</span><strong><%= stats.locations %></strong></div>
-    <div class="card stat"><span class="label">Dips completed</span><strong><%= stats.dips %></strong></div>
+
+  <div class="dash-grid">
+    <div>
+      <div class="cards">
+        <div class="card stat"><span class="label">Users</span><strong><%= stats.users %></strong></div>
+        <div class="card stat"><span class="label">Teams</span><strong><%= stats.teams %></strong></div>
+        <div class="card stat"><span class="label">Dip locations</span><strong><%= stats.locations %></strong></div>
+        <div class="card stat"><span class="label">Dips completed</span><strong><%= stats.dips %></strong></div>
+      </div>
+
+      <h2>Manage</h2>
+      <div class="cards">
+        <a class="card tool" href="/admin/users"><h3>Users</h3><p>Add players and admins, assign teams, reset passwords.</p></a>
+        <a class="card tool" href="/admin/teams"><h3>Teams</h3><p>Create teams, add members and set homebases.</p></a>
+        <a class="card tool" href="/admin/locations"><h3>Dipping locations</h3><p>Add locations and view them on the map.</p></a>
+        <a class="card tool" href="/admin/questions"><h3>Questions &amp; puzzles</h3><p>Create the challenges for each location.</p></a>
+        <a class="card tool" href="/admin/homebases"><h3>Homebases</h3><p>Set up homebases and finish points for teams.</p></a>
+        <a class="card tool" href="/admin/rankings"><h3>Rankings</h3><p>Live leaderboard of every team.</p></a>
+        <a class="card tool" href="/admin/reports"><h3>Reports</h3><p>Download dip logs, results and activity.</p></a>
+      </div>
+    </div>
+
+    <aside class="card timer-card">
+      <p class="eyebrow">Challenge timer</p>
+      <% if (event.status === 'running') { %>
+        <span class="pill green">Running</span>
+      <% } else if (event.status === 'ended') { %>
+        <span class="pill red">Ended</span>
+      <% } else { %>
+        <span class="pill">Not started</span>
+      <% } %>
+      <div class="timer" id="timer" data-end="<%= event.end || '' %>" data-status="<%= event.status %>">
+        <%= event.status === 'not_set' ? '--:--:--' : '00:00:00' %>
+      </div>
+      <% if (event.status === 'running') { %>
+        <p class="hint">Ends <span data-local-time="<%= event.end %>"><%= event.end %></span></p>
+        <form action="/admin/event/stop" method="POST" data-confirm="Stop the challenge now? Teams will not be able to complete more dips.">
+          <button class="btn btn-block btn-dark">Stop challenge</button>
+        </form>
+      <% } else { %>
+        <form action="/admin/event/start" method="POST">
+          <label for="minutes">Duration (minutes)</label>
+          <input type="number" id="minutes" name="minutes" min="1" max="1440" value="120" required>
+          <button class="btn btn-block mt">Start challenge</button>
+        </form>
+        <% if (event.status === 'ended') { %>
+          <form action="/admin/event/reset" method="POST"><button class="btn btn-block btn-ghost">Reset timer</button></form>
+        <% } %>
+      <% } %>
+      <p class="hint">While no timer is set, teams can play freely. Once the timer ends, no more dips can be completed.</p>
+
+      <h2 class="mt-lg">Latest dips</h2>
+      <% if (!recent.length) { %>
+        <p class="empty">No dips yet.</p>
+      <% } else { %>
+        <ul class="member-list">
+          <% recent.forEach(d => { %>
+            <li><span><%= d.team %><br><span class="small muted"><%= d.location %></span></span><span class="pill red">+<%= d.points_awarded %></span></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </aside>
   </div>
-  <h2>Manage</h2>
-  <div class="cards">
-    <a class="card tool" href="/admin/users"><h3>Users</h3><p>Add players and admins, assign teams, reset passwords.</p></a>
-    <div class="card tool soon"><h3>Teams</h3><p>Create and manage teams.</p><span class="tag">Coming soon</span></div>
-    <div class="card tool soon"><h3>Dipping locations</h3><p>Add locations and view them on the map.</p><span class="tag">Coming soon</span></div>
-    <div class="card tool soon"><h3>Questions &amp; puzzles</h3><p>Create the challenges for each location.</p><span class="tag">Coming soon</span></div>
-    <div class="card tool soon"><h3>Homebases</h3><p>Set up and assign team homebases.</p><span class="tag">Coming soon</span></div>
-    <div class="card tool soon"><h3>Rankings &amp; reports</h3><p>Team results and activity.</p><span class="tag">Coming soon</span></div>
+
+  <h2>Map overview</h2>
+  <div class="card bordered">
+    <div id="map" class="map tall"></div>
+    <p class="hint">Red pins are active dip locations, grey pins are inactive, HB marks homebases. <a href="/admin/locations">Manage locations</a></p>
   </div>
 </div>
+
+<script type="application/json" id="map-data"><%- safeJson(mapData) %></script>
+<script>
+  // Countdown
+  (function () {
+    const el = document.getElementById('timer');
+    const end = Date.parse(el.dataset.end);
+    if (!end) return;
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+      const left = Math.max(0, end - Date.now());
+      const s = Math.floor(left / 1000);
+      el.textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
+      if (left === 0 && el.dataset.status === 'running') location.reload();
+    };
+    tick();
+    if (el.dataset.status === 'running') setInterval(tick, 1000);
+  })();
+  document.querySelectorAll('[data-local-time]').forEach((el) => {
+    el.textContent = new Date(el.dataset.localTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  });
+
+  // Map
+  const data = DipMap.readJson('map-data');
+  const map = DipMap.create('map');
+  const pts = [];
+  data.locations.forEach((l, i) => {
+    DipMap.pin(map, l.latitude, l.longitude, String(i + 1).padStart(2, '0'), l.is_active ? '' : 'off',
+      '<b>' + DipMap.esc(l.name) + '</b><br>Radius ' + l.radius_m + ' m' + (l.is_active ? '' : ' (inactive)'));
+    DipMap.circle(map, l.latitude, l.longitude, l.radius_m);
+    pts.push([l.latitude, l.longitude]);
+  });
+  data.homebases.forEach((h) => {
+    DipMap.pin(map, h.latitude, h.longitude, 'HB', 'hb', '<b>' + DipMap.esc(h.name) + '</b><br>Homebase');
+    pts.push([h.latitude, h.longitude]);
+  });
+  DipMap.fit(map, pts);
+</script>
 <%- include('../partials/footer') %>

@@ -1,0 +1,89 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow"><a href="/admin/teams">Teams</a> / Edit</p>
+  <h1><%= team.name %></h1>
+  <% if (error) { %><p class="alert"><%= error %></p><% } %>
+  <% if (success) { %><p class="notice"><%= success %></p><% } %>
+
+  <div class="split even mt">
+    <div class="card">
+      <h2>Team details</h2>
+      <form action="/admin/teams/<%= team.id %>" method="POST">
+        <label for="name">Team name</label>
+        <input id="name" name="name" value="<%= team.name %>" required>
+        <label for="homebase_id">Homebase (start)</label>
+        <select id="homebase_id" name="homebase_id">
+          <option value="">Not set</option>
+          <% homebases.forEach(h => { %><option value="<%= h.id %>" <%= h.id === team.homebase_id ? 'selected' : '' %>><%= h.name %></option><% }) %>
+        </select>
+        <label for="finish_id">Finish point</label>
+        <select id="finish_id" name="finish_id">
+          <option value="">Same as homebase</option>
+          <% homebases.forEach(h => { %><option value="<%= h.id %>" <%= h.id === team.finish_id ? 'selected' : '' %>><%= h.name %></option><% }) %>
+        </select>
+        <p class="hint">Need a new place? Create it on the <a href="/admin/homebases">Homebases</a> page.</p>
+        <button class="btn btn-block mt-lg">Save team</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Members (<%= members.length %>)</h2>
+      <% if (!members.length) { %>
+        <p class="empty">No players in this team yet.</p>
+      <% } else { %>
+        <ul class="member-list">
+          <% members.forEach(m => { %>
+            <li>
+              <span><%= m.username %> <span class="small muted"><%= m.email %></span></span>
+              <form action="/admin/teams/<%= team.id %>/members/<%= m.id %>/remove" method="POST" class="inline" data-confirm="Remove <%= m.username %> from <%= team.name %>?">
+                <button class="btn btn-sm btn-ghost">Remove</button>
+              </form>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+      <form action="/admin/teams/<%= team.id %>/members" method="POST" class="mt-lg">
+        <label for="user_id">Add a player</label>
+        <div class="row-form">
+          <select id="user_id" name="user_id" required>
+            <option value="">Choose a player…</option>
+            <% others.forEach(o => { %><option value="<%= o.id %>"><%= o.username %><%= o.team ? ' (currently ' + o.team + ')' : '' %></option><% }) %>
+          </select>
+          <button class="btn btn-sm">Add</button>
+        </div>
+        <% if (!others.length) { %><p class="hint">Every player is already in this team. <a href="/admin/users">Add a new user</a>.</p><% } %>
+      </form>
+    </div>
+  </div>
+
+  <div class="card bordered mt-lg">
+    <h2>Dips (<%= dips.length %>)<%= team.finished_at ? ' · Finished ' + team.finished_at : '' %></h2>
+    <% if (!dips.length) { %>
+      <p class="empty">This team hasn't completed any dips yet.</p>
+    <% } else { %>
+      <div class="scroll"><table>
+        <thead><tr><th>Location</th><th>By</th><th>Time</th><th>Result</th><th>Points</th></tr></thead>
+        <tbody>
+          <% dips.forEach(d => { %>
+            <tr><td><b><%= d.location %></b></td><td><%= d.username || '—' %></td><td><%= d.completed_at %></td>
+              <td><span class="pill <%= d.answered_correctly ? 'green' : 'red' %>"><%= d.answered_correctly ? 'Correct' : 'Wrong' %></span></td>
+              <td><%= d.points_awarded %></td></tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+    <% } %>
+  </div>
+
+  <div class="card bordered mt-lg">
+    <h2>Danger zone</h2>
+    <div class="btn-row" style="justify-content:flex-start">
+      <form action="/admin/teams/<%= team.id %>/reset" method="POST" class="inline" data-confirm="Clear every dip and the finish time for <%= team.name %>?">
+        <button class="btn btn-sm btn-ghost">Reset progress</button>
+      </form>
+      <form action="/admin/teams/<%= team.id %>/delete" method="POST" class="inline" data-confirm="Delete <%= team.name %>? Its members will have no team and its dips will be removed.">
+        <button class="btn btn-sm btn-danger-ghost">Delete team</button>
+      </form>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

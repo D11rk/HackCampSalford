@@ -1,0 +1,52 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow">Admin</p>
+  <h1>Reports</h1>
+
+  <div class="split even mt">
+    <% Object.entries(reports).forEach(([kind, r]) => { %>
+      <div class="card">
+        <h2 style="margin-bottom:.3rem"><%= r.title %></h2>
+        <p class="small muted" style="margin-top:0"><%= r.description %></p>
+        <form action="/admin/reports/<%= kind %>" method="GET" data-report>
+          <label for="format-<%= kind %>">Format</label>
+          <div class="row-form">
+            <select id="format-<%= kind %>" name="format">
+              <option value="csv">CSV (Excel)</option>
+              <option value="json">JSON</option>
+            </select>
+            <button class="btn btn-sm btn-dark">Generate</button>
+          </div>
+        </form>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="card bordered mt-lg">
+    <h2>Recent reports</h2>
+    <% if (!recent.length) { %>
+      <p class="empty">No reports have been generated yet.</p>
+    <% } else { %>
+      <div class="scroll"><table>
+        <thead><tr><th>Report</th><th>Format</th><th>Rows</th><th>By</th><th>Generated</th><th></th></tr></thead>
+        <tbody>
+        <% recent.forEach(r => { %>
+          <tr>
+            <td><b><%= r.title %></b></td><td><%= r.format.toUpperCase() %></td><td><%= r.rows %></td>
+            <td><%= r.created_by %></td><td><%= r.created_at %></td>
+            <td class="actions-cell"><a class="btn btn-sm btn-ghost" href="/admin/reports/<%= r.kind %>?format=<%= r.format %>">Download again</a></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <p class="hint">Downloading again builds the report from the latest data.</p>
+    <% } %>
+  </div>
+</div>
+<script>
+  // After a download starts, reload so "Recent reports" shows it
+  document.querySelectorAll('[data-report]').forEach((f) =>
+    f.addEventListener('submit', () => setTimeout(() => location.reload(), 1200))
+  );
+</script>
+<%- include('../partials/footer') %>

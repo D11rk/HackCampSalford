@@ -5,5 +5,12 @@
     <span>One city. Your team. A whole new perspective. &copy; <%= new Date().getFullYear() %> Dip Radius</span>
   </div>
 </footer>
+<script>
+  // Any form with data-confirm="..." asks before submitting
+  document.addEventListener('submit', (e) => {
+    const msg = e.target.dataset && e.target.dataset.confirm;
+    if (msg && !confirm(msg)) e.preventDefault();
+  });
+</script>
 </body>
 </html>

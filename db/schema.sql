@@ -10,7 +10,10 @@ CREATE TABLE IF NOT EXISTS teams (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
   homebase_id INTEGER,
-  FOREIGN KEY (homebase_id) REFERENCES homebases(id) ON DELETE SET NULL
+  finish_id INTEGER,
+  finished_at TEXT,
+  FOREIGN KEY (homebase_id) REFERENCES homebases(id) ON DELETE SET NULL,
+  FOREIGN KEY (finish_id) REFERENCES homebases(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS users (
@@ -43,16 +46,68 @@ CREATE TABLE IF NOT EXISTS questions (
   FOREIGN KEY (dip_location_id) REFERENCES dip_locations(id) ON DELETE CASCADE
 );
 
+-- Multiple-choice options for a question. If a question has no options,
+-- players type their answer and it is compared with questions.correct_answer.
+CREATE TABLE IF NOT EXISTS answers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  question_id INTEGER NOT NULL,
+  answer_text TEXT NOT NULL,
+  is_correct INTEGER NOT NULL DEFAULT 0,
+  FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS dips (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   team_id INTEGER NOT NULL,
   dip_location_id INTEGER NOT NULL,
+  user_id INTEGER,
   completed_at TEXT NOT NULL DEFAULT (datetime('now')),
   submitted_lat REAL,
   submitted_lng REAL,
+  answer_given TEXT,
   answered_correctly INTEGER NOT NULL DEFAULT 0,
   points_awarded INTEGER NOT NULL DEFAULT 0,
   FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
   FOREIGN KEY (dip_location_id) REFERENCES dip_locations(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   UNIQUE (team_id, dip_location_id)
+);
+
+-- A player saying "I'm here" at a location. The question unlocks once enough
+-- team members have checked in at the same location recently.
+CREATE TABLE IF NOT EXISTS checkins (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  team_id INTEGER NOT NULL,
+  dip_location_id INTEGER NOT NULL,
+  latitude REAL NOT NULL,
+  longitude REAL NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
+  FOREIGN KEY (dip_location_id) REFERENCES dip_locations(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS activity_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER,
+  username TEXT,
+  action TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,
+  format TEXT NOT NULL,
+  rows INTEGER NOT NULL DEFAULT 0,
+  created_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Simple key/value store (challenge timer start/end)
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT
 );

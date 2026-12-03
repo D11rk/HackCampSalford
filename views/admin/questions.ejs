@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow">Admin</p>
+  <div class="page-head">
+    <h1>Questions and puzzles</h1>
+    <a class="btn" href="/admin/questions/new">Add question</a>
+  </div>
+  <% if (success) { %><p class="notice"><%= success %></p><% } %>
+  <% if (uncovered.length) { %>
+    <p class="alert">No question yet for: <%= uncovered.map(u => u.name).join(', ') %>. Players can't complete those dips until one is added.</p>
+  <% } %>
+
+  <div class="card bordered">
+    <h2>All questions (<%= questions.length %>)</h2>
+    <% if (!questions.length) { %>
+      <p class="empty">No questions yet. <a href="/admin/questions/new">Add the first one</a>.</p>
+    <% } else { %>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Location</th><th>Type</th><th>Question</th><th>Answers</th><th>Points</th><th></th></tr></thead>
+        <tbody>
+        <% questions.forEach(q => { %>
+          <tr>
+            <td><b><%= q.location %></b></td>
+            <td><span class="pill <%= q.type === 'puzzle' ? 'dark' : 'red' %>"><%= q.type === 'puzzle' ? 'Puzzle' : 'Question' %></span></td>
+            <td><%= q.question_text.length > 80 ? q.question_text.slice(0, 80) + '…' : q.question_text %></td>
+            <td><%= q.options ? q.options + ' options' : 'Typed answer' %></td>
+            <td><%= q.points %></td>
+            <td class="actions-cell">
+              <a class="btn btn-sm btn-ghost" href="/admin/questions/<%= q.id %>/edit">Edit</a>
+              <form action="/admin/questions/<%= q.id %>/delete" method="POST" class="inline" data-confirm="Delete this question?">
+                <button class="btn btn-sm btn-danger-ghost">Delete</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,121 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow">Admin</p>
+  <h1>Homebases</h1>
+  <% if (error) { %><p class="alert"><%= error %></p><% } %>
+  <% if (success) { %><p class="notice"><%= success %></p><% } %>
+
+  <div class="split mt">
+    <div class="card">
+      <h2>Assign a homebase</h2>
+      <% if (!homebases.length) { %>
+        <p class="empty">Create a homebase below first.</p>
+      <% } else { %>
+      <form action="/admin/homebases/assign" method="POST" id="assign-form">
+        <label for="team_id">Team</label>
+        <select id="team_id" name="team_id">
+          <% if (!teams.length) { %><option value="">No teams yet</option><% } %>
+          <% teams.forEach(t => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %>
+        </select>
+        <label>Type</label>
+        <label class="check"><input type="radio" name="type" value="homebase" checked> Home Base</label>
+        <label class="check"><input type="radio" name="type" value="finish"> Finish</label>
+        <label for="homebase_id">Location</label>
+        <select id="homebase_id" name="homebase_id">
+          <% homebases.forEach(h => { %><option value="<%= h.id %>"><%= h.name %></option><% }) %>
+        </select>
+        <button class="btn btn-block mt-lg" <%= teams.length ? '' : 'disabled' %>>Save homebase</button>
+        <button class="btn btn-block btn-ghost mt" formaction="/admin/homebases/assign-all" data-all <%= teams.length ? '' : 'disabled' %>>Apply to every team</button>
+      </form>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <h2>Current assignments</h2>
+      <% if (!assignments.length) { %>
+        <p class="empty">No team has a homebase yet.</p>
+      <% } else { %>
+      <div class="scroll"><table>
+        <thead><tr><th>Team</th><th>Type</th><th>Location</th><th>Coordinates</th><th></th></tr></thead>
+        <tbody>
+        <% assignments.forEach(a => { %>
+          <tr>
+            <td><b><%= a.team %></b></td>
+            <td><span class="pill <%= a.type === 'Finish' ? '' : 'red' %>"><%= a.type %></span></td>
+            <td><%= a.location %></td>
+            <td class="small"><%= a.latitude.toFixed(4) %>, <%= a.longitude.toFixed(4) %></td>
+            <td class="actions-cell">
+              <form action="/admin/homebases/unassign" method="POST" class="inline">
+                <input type="hidden" name="team_id" value="<%= a.team_id %>"><input type="hidden" name="type" value="<%= a.type %>">
+                <button class="btn btn-sm btn-ghost">Clear</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+      <p class="hint">A team without a Finish point finishes back at its Home Base.</p>
+    </div>
+  </div>
+
+  <div class="split wide-left mt-lg">
+    <div class="card">
+      <h2>Homebase locations</h2>
+      <div id="map" class="map"></div>
+      <p class="hint">Click the map to set the coordinates for a new homebase.</p>
+    </div>
+    <div class="card">
+      <h2>Create a homebase</h2>
+      <form action="/admin/homebases" method="POST">
+        <label for="hb-name">Name</label>
+        <input id="hb-name" name="name" placeholder="e.g. Riverside Car Park" value="<%= form.name || '' %>" required>
+        <div class="two-col">
+          <div><label for="latitude">Latitude</label><input id="latitude" name="latitude" inputmode="decimal" placeholder="Click the map" value="<%= form.latitude || '' %>" required></div>
+          <div><label for="longitude">Longitude</label><input id="longitude" name="longitude" inputmode="decimal" placeholder="Click the map" value="<%= form.longitude || '' %>" required></div>
+        </div>
+        <label for="description">Description <span class="muted">(optional)</span></label>
+        <input id="description" name="description" value="<%= form.description || '' %>">
+        <button class="btn btn-block mt">Create homebase</button>
+      </form>
+    </div>
+  </div>
+
+  <% if (homebases.length) { %>
+  <div class="card bordered mt-lg">
+    <h2>All homebases (<%= homebases.length %>)</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Name</th><th>Coordinates</th><th>Description</th><th>Used by</th><th></th></tr></thead>
+      <tbody>
+      <% homebases.forEach(h => { %>
+        <tr>
+          <td><b><%= h.name %></b></td>
+          <td class="small"><%= h.latitude.toFixed(5) %>, <%= h.longitude.toFixed(5) %></td>
+          <td class="small muted"><%= h.description || '' %></td>
+          <td><%= h.teams %> team<%= h.teams === 1 ? '' : 's' %></td>
+          <td class="actions-cell">
+            <form action="/admin/homebases/<%= h.id %>/delete" method="POST" class="inline" data-confirm="Delete <%= h.name %>? Teams using it will have no homebase.">
+              <button class="btn btn-sm btn-danger-ghost">Delete</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+  </div>
+  <% } %>
+</div>
+
+<script type="application/json" id="map-data"><%- safeJson(homebases) %></script>
+<script>
+  const hbs = DipMap.readJson('map-data');
+  const map = DipMap.create('map');
+  hbs.forEach((h) => DipMap.pin(map, h.latitude, h.longitude, 'HB', 'hb', '<b>' + DipMap.esc(h.name) + '</b>'));
+  DipMap.fit(map, hbs.map((h) => [h.latitude, h.longitude]));
+  DipMap.picker(map, document.getElementById('latitude'), document.getElementById('longitude'));
+  const all = document.querySelector('[data-all]');
+  if (all) all.addEventListener('click', (e) => {
+    if (!confirm('Use this location for every team?')) e.preventDefault();
+  });
+</script>
+<%- include('../partials/footer') %>

@@ -1,0 +1,20 @@
+<%# Shared add/edit form for a dip location. Needs: action, form, submitLabel %>
+<form action="<%= action %>" method="POST">
+  <label for="name">Location name</label>
+  <input id="name" name="name" placeholder="e.g. Riverside Car Park" value="<%= form.name || '' %>" required>
+  <div class="two-col">
+    <div>
+      <label for="latitude">Latitude</label>
+      <input id="latitude" name="latitude" inputmode="decimal" placeholder="Click the map" value="<%= form.latitude != null ? form.latitude : '' %>" required>
+    </div>
+    <div>
+      <label for="longitude">Longitude</label>
+      <input id="longitude" name="longitude" inputmode="decimal" placeholder="Click the map" value="<%= form.longitude != null ? form.longitude : '' %>" required>
+    </div>
+  </div>
+  <label for="radius_m">Check-in radius (metres)</label>
+  <input type="number" id="radius_m" name="radius_m" min="5" max="5000" value="<%= form.radius_m || 50 %>" required>
+  <p class="hint">Players must be within this distance to unlock the question.</p>
+  <label class="check"><input type="checkbox" name="is_active" value="1" <%= form.is_active == 1 || form.is_active === '1' ? 'checked' : '' %>> Active (visible to players)</label>
+  <button class="btn btn-block mt"><%= submitLabel %></button>
+</form>

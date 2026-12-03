@@ -1,34 +1,48 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
+const { getEvent, startEvent, stopEvent, resetEvent, logActivity, toId } = require('../lib/helpers');
 
 const router = express.Router();
 
 // ADMIN home page
 router.get('/admin/dashboard', requireRole('admin'), (req, res) => {
   const count = (table) => db.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get().c;
+  const locations = db.prepare('SELECT id, name, latitude, longitude, radius_m, is_active FROM dip_locations ORDER BY id').all();
+  const homebases = db.prepare('SELECT id, name, latitude, longitude FROM homebases ORDER BY id').all();
+  const recent = db
+    .prepare(
+      `SELECT d.completed_at, d.points_awarded, t.name AS team, l.name AS location
+       FROM dips d JOIN teams t ON t.id = d.team_id JOIN dip_locations l ON l.id = d.dip_location_id
+       ORDER BY d.completed_at DESC, d.id DESC LIMIT 5`
+    )
+    .all();
   res.render('admin/dashboard', {
     title: 'Admin dashboard',
-    stats: { users: count('users'), teams: count('teams'), locations: count('dip_locations'), dips: count('dips') }
+    useMap: true,
+    stats: { users: count('users'), teams: count('teams'), locations: count('dip_locations'), dips: count('dips') },
+    event: getEvent(),
+    mapData: { locations, homebases },
+    recent
   });
 });
 
-// PLAYER (standard user) home page
-router.get('/user/dashboard', requireRole('user'), (req, res) => {
-  // Read team from the DB so changes made by an admin show up without re-logging in
-  const me = db.prepare('SELECT team_id FROM users WHERE id = ?').get(req.session.user.id);
-  const teamId = me ? me.team_id : null;
-  const team = teamId
-    ? db
-        .prepare('SELECT t.name, h.name AS homebase FROM teams t LEFT JOIN homebases h ON h.id = t.homebase_id WHERE t.id = ?')
-        .get(teamId)
-    : null;
-  const progress = teamId
-    ? db
-        .prepare('SELECT COUNT(*) AS dips, COALESCE(SUM(points_awarded),0) AS points FROM dips WHERE team_id = ?')
-        .get(teamId)
-    : { dips: 0, points: 0 };
-  res.render('user/dashboard', { title: 'My dashboard', team, progress });
+// Challenge timer controls
+router.post('/admin/event/start', requireRole('admin'), (req, res) => {
+  const minutes = Math.min(Math.max(toId(req.body.minutes) || 120, 1), 24 * 60);
+  startEvent(minutes);
+  logActivity(req.session.user, `Started the challenge timer (${minutes} min)`);
+  res.redirect('/admin/dashboard');
+});
+router.post('/admin/event/stop', requireRole('admin'), (req, res) => {
+  stopEvent();
+  logActivity(req.session.user, 'Stopped the challenge timer');
+  res.redirect('/admin/dashboard');
+});
+router.post('/admin/event/reset', requireRole('admin'), (req, res) => {
+  resetEvent();
+  logActivity(req.session.user, 'Reset the challenge timer');
+  res.redirect('/admin/dashboard');
 });
 
 module.exports = router;

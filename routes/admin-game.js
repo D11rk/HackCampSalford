@@ -1,0 +1,447 @@
+// Admin pages for setting up the game: teams, dip locations, questions/puzzles and homebases.
+const express = require('express');
+const db = require('../db/database');
+const { requireRole } = require('../middleware/auth');
+const { toId, toNum, validLat, validLng, logActivity, teamResults } = require('../lib/helpers');
+
+const router = express.Router();
+router.use('/admin', requireRole('admin'));
+
+const homebaseList = () => db.prepare('SELECT * FROM homebases ORDER BY name').all();
+const locationList = () => db.prepare('SELECT * FROM dip_locations ORDER BY id').all();
+
+/* =====================================================================
+   TEAMS
+   ===================================================================== */
+function teamsPage(res, extra = {}) {
+  res.status(extra.error ? 400 : 200).render('admin/teams', {
+    title: 'Teams',
+    teams: teamResults().sort((a, b) => a.name.localeCompare(b.name)),
+    homebases: homebaseList(),
+    error: null,
+    success: null,
+    form: {},
+    ...extra
+  });
+}
+
+router.get('/admin/teams', (req, res) => teamsPage(res));
+
+router.post('/admin/teams', (req, res) => {
+  const name = (req.body.name || '').trim();
+  const homebaseId = toId(req.body.homebase_id);
+  if (name.length < 2) return teamsPage(res, { error: 'Team name must be at least 2 characters.', form: req.body });
+  if (db.prepare('SELECT 1 FROM teams WHERE name = ?').get(name)) {
+    return teamsPage(res, { error: 'A team with that name already exists.', form: req.body });
+  }
+  db.prepare('INSERT INTO teams (name, homebase_id) VALUES (?,?)').run(name, homebaseId);
+  logActivity(req.session.user, `Created team "${name}"`);
+  teamsPage(res, { success: `Created "${name}".` });
+});
+
+function teamEditPage(res, id, extra = {}) {
+  const team = db.prepare('SELECT * FROM teams WHERE id = ?').get(id);
+  if (!team) return res.status(404).render('404', { title: 'Not found' });
+  const members = db
+    .prepare("SELECT id, username, email FROM users WHERE team_id = ? AND role = 'user' ORDER BY username")
+    .all(id);
+  const others = db
+    .prepare(
+      `SELECT u.id, u.username, t.name AS team FROM users u LEFT JOIN teams t ON t.id = u.team_id
+       WHERE u.role = 'user' AND (u.team_id IS NULL OR u.team_id != ?) ORDER BY u.username`
+    )
+    .all(id);
+  const dips = db
+    .prepare(
+      `SELECT d.completed_at, d.points_awarded, d.answered_correctly, l.name AS location, u.username
+       FROM dips d JOIN dip_locations l ON l.id = d.dip_location_id LEFT JOIN users u ON u.id = d.user_id
+       WHERE d.team_id = ? ORDER BY d.completed_at`
+    )
+    .all(id);
+  res.status(extra.error ? 400 : 200).render('admin/team-edit', {
+    title: team.name,
+    team,
+    members,
+    others,
+    dips,
+    homebases: homebaseList(),
+    error: null,
+    success: null,
+    ...extra
+  });
+}
+
+router.get('/admin/teams/:id', (req, res) => teamEditPage(res, toId(req.params.id)));
+
+router.post('/admin/teams/:id', (req, res) => {
+  const id = toId(req.params.id);
+  const name = (req.body.name || '').trim();
+  if (name.length < 2) return teamEditPage(res, id, { error: 'Team name must be at least 2 characters.' });
+  if (db.prepare('SELECT 1 FROM teams WHERE name = ? AND id != ?').get(name, id)) {
+    return teamEditPage(res, id, { error: 'A team with that name already exists.' });
+  }
+  db.prepare('UPDATE teams SET name = ?, homebase_id = ?, finish_id = ? WHERE id = ?').run(
+    name,
+    toId(req.body.homebase_id),
+    toId(req.body.finish_id),
+    id
+  );
+  logActivity(req.session.user, `Updated team "${name}"`);
+  teamEditPage(res, id, { success: 'Team saved.' });
+});
+
+router.post('/admin/teams/:id/members', (req, res) => {
+  const id = toId(req.params.id);
+  const userId = toId(req.body.user_id);
+  const u = db.prepare("SELECT username FROM users WHERE id = ? AND role = 'user'").get(userId);
+  const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(id);
+  if (u && t) {
+    db.prepare('UPDATE users SET team_id = ? WHERE id = ?').run(id, userId);
+    logActivity(req.session.user, `Added "${u.username}" to "${t.name}"`);
+  }
+  res.redirect(`/admin/teams/${id}`);
+});
+
+router.post('/admin/teams/:id/members/:userId/remove', (req, res) => {
+  const id = toId(req.params.id);
+  const u = db.prepare('SELECT username FROM users WHERE id = ? AND team_id = ?').get(toId(req.params.userId), id);
+  if (u) {
+    db.prepare('UPDATE users SET team_id = NULL WHERE id = ? AND team_id = ?').run(toId(req.params.userId), id);
+    logActivity(req.session.user, `Removed "${u.username}" from team #${id}`);
+  }
+  res.redirect(`/admin/teams/${id}`);
+});
+
+// Clear a team's dips, check-ins and finish time (e.g. after a practice run)
+router.post('/admin/teams/:id/reset', (req, res) => {
+  const id = toId(req.params.id);
+  const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(id);
+  if (!t) return res.redirect('/admin/teams');
+  db.prepare('DELETE FROM dips WHERE team_id = ?').run(id);
+  db.prepare('DELETE FROM checkins WHERE team_id = ?').run(id);
+  db.prepare('UPDATE teams SET finished_at = NULL WHERE id = ?').run(id);
+  logActivity(req.session.user, `Reset progress for "${t.name}"`);
+  teamEditPage(res, id, { success: 'Progress reset.' });
+});
+
+router.post('/admin/teams/:id/delete', (req, res) => {
+  const id = toId(req.params.id);
+  const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(id);
+  if (!t) return res.redirect('/admin/teams');
+  db.prepare('DELETE FROM teams WHERE id = ?').run(id); // members' team_id becomes NULL, dips are removed
+  logActivity(req.session.user, `Deleted team "${t.name}"`);
+  teamsPage(res, { success: `Deleted "${t.name}". Its members now have no team.` });
+});
+
+/* =====================================================================
+   DIP LOCATIONS
+   ===================================================================== */
+function readLocation(body) {
+  const loc = {
+    name: (body.name || '').trim(),
+    latitude: toNum(body.latitude),
+    longitude: toNum(body.longitude),
+    radius_m: toId(body.radius_m) || 50,
+    is_active: body.is_active ? 1 : 0
+  };
+  let error = null;
+  if (loc.name.length < 2) error = 'Location name must be at least 2 characters.';
+  else if (!validLat(loc.latitude) || !validLng(loc.longitude)) error = 'Pick the location on the map or enter valid coordinates.';
+  else if (loc.radius_m < 5 || loc.radius_m > 5000) error = 'Radius must be between 5 and 5000 metres.';
+  return { loc, error };
+}
+
+function locationsPage(res, extra = {}) {
+  const locations = db
+    .prepare(
+      `SELECT l.*, (SELECT COUNT(*) FROM questions q WHERE q.dip_location_id = l.id) AS questions,
+              (SELECT COUNT(*) FROM dips d WHERE d.dip_location_id = l.id) AS dips
+       FROM dip_locations l ORDER BY l.id`
+    )
+    .all();
+  res.status(extra.error ? 400 : 200).render('admin/locations', {
+    title: 'Dipping locations',
+    useMap: true,
+    locations,
+    homebases: homebaseList(),
+    error: null,
+    success: null,
+    form: { radius_m: 50, is_active: 1 },
+    ...extra
+  });
+}
+
+router.get('/admin/locations', (req, res) => locationsPage(res));
+
+router.post('/admin/locations', (req, res) => {
+  const { loc, error } = readLocation(req.body);
+  if (error) return locationsPage(res, { error, form: { ...req.body, is_active: loc.is_active } });
+  db.prepare('INSERT INTO dip_locations (name, latitude, longitude, radius_m, is_active) VALUES (?,?,?,?,?)').run(
+    loc.name,
+    loc.latitude,
+    loc.longitude,
+    loc.radius_m,
+    loc.is_active
+  );
+  logActivity(req.session.user, `Added dip location "${loc.name}"`);
+  locationsPage(res, { success: `Added "${loc.name}". Now add a question for it.` });
+});
+
+function locationEditPage(res, id, extra = {}) {
+  const location = db.prepare('SELECT * FROM dip_locations WHERE id = ?').get(id);
+  if (!location) return res.status(404).render('404', { title: 'Not found' });
+  const questions = db.prepare('SELECT id, type, question_text, points FROM questions WHERE dip_location_id = ?').all(id);
+  res.status(extra.error ? 400 : 200).render('admin/location-edit', {
+    title: location.name,
+    useMap: true,
+    location,
+    form: location,
+    questions,
+    error: null,
+    ...extra
+  });
+}
+
+router.get('/admin/locations/:id/edit', (req, res) => locationEditPage(res, toId(req.params.id)));
+
+router.post('/admin/locations/:id', (req, res) => {
+  const id = toId(req.params.id);
+  const { loc, error } = readLocation(req.body);
+  if (error) return locationEditPage(res, id, { error, form: { ...req.body, is_active: loc.is_active } });
+  db.prepare('UPDATE dip_locations SET name = ?, latitude = ?, longitude = ?, radius_m = ?, is_active = ? WHERE id = ?').run(
+    loc.name,
+    loc.latitude,
+    loc.longitude,
+    loc.radius_m,
+    loc.is_active,
+    id
+  );
+  logActivity(req.session.user, `Updated dip location "${loc.name}"`);
+  locationsPage(res, { success: `Saved "${loc.name}".` });
+});
+
+router.post('/admin/locations/:id/toggle', (req, res) => {
+  const id = toId(req.params.id);
+  const l = db.prepare('SELECT name, is_active FROM dip_locations WHERE id = ?').get(id);
+  if (l) {
+    db.prepare('UPDATE dip_locations SET is_active = ? WHERE id = ?').run(l.is_active ? 0 : 1, id);
+    logActivity(req.session.user, `${l.is_active ? 'Deactivated' : 'Activated'} dip location "${l.name}"`);
+  }
+  res.redirect('/admin/locations');
+});
+
+router.post('/admin/locations/:id/delete', (req, res) => {
+  const id = toId(req.params.id);
+  const l = db.prepare('SELECT name FROM dip_locations WHERE id = ?').get(id);
+  if (!l) return res.redirect('/admin/locations');
+  db.prepare('DELETE FROM dip_locations WHERE id = ?').run(id); // its questions and dips go too
+  logActivity(req.session.user, `Deleted dip location "${l.name}"`);
+  locationsPage(res, { success: `Deleted "${l.name}".` });
+});
+
+/* =====================================================================
+   QUESTIONS & PUZZLES
+   ===================================================================== */
+router.get('/admin/questions', (req, res) => {
+  const questions = db
+    .prepare(
+      `SELECT q.*, l.name AS location,
+              (SELECT COUNT(*) FROM answers a WHERE a.question_id = q.id) AS options
+       FROM questions q JOIN dip_locations l ON l.id = q.dip_location_id
+       ORDER BY l.id, q.id`
+    )
+    .all();
+  const uncovered = db
+    .prepare('SELECT name FROM dip_locations l WHERE NOT EXISTS (SELECT 1 FROM questions q WHERE q.dip_location_id = l.id)')
+    .all();
+  res.render('admin/questions', {
+    title: 'Questions and puzzles',
+    questions,
+    uncovered,
+    success: req.query.saved ? 'Question saved.' : req.query.deleted ? 'Question deleted.' : null
+  });
+});
+
+// Turn the form into a question + options. Options are optional: leave them blank for a typed answer.
+function readQuestion(body) {
+  const options = [0, 1, 2, 3]
+    .map((i) => ({ text: (body[`option_${i}`] || '').trim(), correct: String(body.correct) === String(i) }))
+    .filter((o) => o.text);
+  const q = {
+    dip_location_id: toId(body.dip_location_id),
+    type: body.type === 'puzzle' ? 'puzzle' : 'question',
+    question_text: (body.question_text || '').trim(),
+    points: Math.max(0, Number.parseInt(body.points, 10) || 0),
+    correct_answer: (body.correct_answer || '').trim(),
+    options
+  };
+  let error = null;
+  if (!q.dip_location_id || !db.prepare('SELECT 1 FROM dip_locations WHERE id = ?').get(q.dip_location_id)) {
+    error = 'Choose a dip location.';
+  } else if (q.question_text.length < 3) error = 'Enter the question text.';
+  else if (options.length === 1) error = 'Multiple choice needs at least 2 options (or leave them all blank for a typed answer).';
+  else if (options.length >= 2 && !options.some((o) => o.correct)) error = 'Mark which option is correct.';
+  else if (options.length === 0 && !q.correct_answer) error = 'Enter the correct answer.';
+  if (!error && options.length) q.correct_answer = options.find((o) => o.correct).text;
+  return { q, error };
+}
+
+function saveOptions(questionId, options) {
+  db.prepare('DELETE FROM answers WHERE question_id = ?').run(questionId);
+  const ins = db.prepare('INSERT INTO answers (question_id, answer_text, is_correct) VALUES (?,?,?)');
+  options.forEach((o) => ins.run(questionId, o.text, o.correct ? 1 : 0));
+}
+
+function questionForm(res, extra) {
+  res.status(extra.error ? 400 : 200).render('admin/question-form', {
+    title: extra.form.id ? 'Edit question' : 'Add question',
+    locations: locationList(),
+    error: null,
+    ...extra
+  });
+}
+
+router.get('/admin/questions/new', (req, res) =>
+  questionForm(res, { form: { type: 'question', points: 10, dip_location_id: toId(req.query.location) } })
+);
+
+router.post('/admin/questions', (req, res) => {
+  const { q, error } = readQuestion(req.body);
+  if (error) return questionForm(res, { error, form: req.body });
+  const id = db
+    .prepare('INSERT INTO questions (dip_location_id, type, question_text, correct_answer, points) VALUES (?,?,?,?,?)')
+    .run(q.dip_location_id, q.type, q.question_text, q.correct_answer, q.points).lastInsertRowid;
+  saveOptions(id, q.options);
+  logActivity(req.session.user, `Added ${q.type} #${id}`);
+  res.redirect('/admin/questions?saved=1');
+});
+
+router.get('/admin/questions/:id/edit', (req, res) => {
+  const q = db.prepare('SELECT * FROM questions WHERE id = ?').get(toId(req.params.id));
+  if (!q) return res.status(404).render('404', { title: 'Not found' });
+  const opts = db.prepare('SELECT * FROM answers WHERE question_id = ? ORDER BY id').all(q.id);
+  const form = { ...q, correct: opts.findIndex((o) => o.is_correct) };
+  opts.forEach((o, i) => (form[`option_${i}`] = o.answer_text));
+  if (opts.length) form.correct_answer = '';
+  questionForm(res, { form });
+});
+
+router.post('/admin/questions/:id', (req, res) => {
+  const id = toId(req.params.id);
+  if (!db.prepare('SELECT 1 FROM questions WHERE id = ?').get(id)) return res.redirect('/admin/questions');
+  const { q, error } = readQuestion(req.body);
+  if (error) return questionForm(res, { error, form: { ...req.body, id } });
+  db.prepare('UPDATE questions SET dip_location_id = ?, type = ?, question_text = ?, correct_answer = ?, points = ? WHERE id = ?').run(
+    q.dip_location_id,
+    q.type,
+    q.question_text,
+    q.correct_answer,
+    q.points,
+    id
+  );
+  saveOptions(id, q.options);
+  logActivity(req.session.user, `Edited ${q.type} #${id}`);
+  res.redirect('/admin/questions?saved=1');
+});
+
+router.post('/admin/questions/:id/delete', (req, res) => {
+  const id = toId(req.params.id);
+  db.prepare('DELETE FROM questions WHERE id = ?').run(id);
+  logActivity(req.session.user, `Deleted question #${id}`);
+  res.redirect('/admin/questions?deleted=1');
+});
+
+/* =====================================================================
+   HOMEBASES
+   A homebase is a place on the map. Each team gets a "Home Base" (start)
+   and optionally a separate "Finish" point (falls back to its homebase).
+   ===================================================================== */
+function homebasesPage(res, extra = {}) {
+  const assignments = db
+    .prepare(
+      `SELECT t.id AS team_id, t.name AS team, 'Home Base' AS type, h.name AS location, h.latitude, h.longitude
+         FROM teams t JOIN homebases h ON h.id = t.homebase_id
+       UNION ALL
+       SELECT t.id, t.name, 'Finish', h.name, h.latitude, h.longitude
+         FROM teams t JOIN homebases h ON h.id = t.finish_id
+       ORDER BY 2, 3 DESC`
+    )
+    .all();
+  const homebases = db
+    .prepare(
+      `SELECT h.*, (SELECT COUNT(*) FROM teams t WHERE t.homebase_id = h.id OR t.finish_id = h.id) AS teams
+       FROM homebases h ORDER BY h.name`
+    )
+    .all();
+  res.status(extra.error ? 400 : 200).render('admin/homebases', {
+    title: 'Homebases',
+    useMap: true,
+    homebases,
+    teams: db.prepare('SELECT id, name FROM teams ORDER BY name').all(),
+    assignments,
+    error: null,
+    success: null,
+    form: {},
+    ...extra
+  });
+}
+
+router.get('/admin/homebases', (req, res) => homebasesPage(res));
+
+// Create a new homebase / finish point
+router.post('/admin/homebases', (req, res) => {
+  const name = (req.body.name || '').trim();
+  const lat = toNum(req.body.latitude);
+  const lng = toNum(req.body.longitude);
+  const description = (req.body.description || '').trim() || null;
+  if (name.length < 2) return homebasesPage(res, { error: 'Homebase name must be at least 2 characters.', form: req.body });
+  if (!validLat(lat) || !validLng(lng)) {
+    return homebasesPage(res, { error: 'Pick the homebase on the map or enter valid coordinates.', form: req.body });
+  }
+  db.prepare('INSERT INTO homebases (name, latitude, longitude, description) VALUES (?,?,?,?)').run(name, lat, lng, description);
+  logActivity(req.session.user, `Created homebase "${name}"`);
+  homebasesPage(res, { success: `Created "${name}". You can now assign it to a team.` });
+});
+
+// Assign a homebase to a team as its Home Base or Finish
+router.post('/admin/homebases/assign', (req, res) => {
+  const teamId = toId(req.body.team_id);
+  const homebaseId = toId(req.body.homebase_id);
+  const col = req.body.type === 'finish' ? 'finish_id' : 'homebase_id';
+  const t = db.prepare('SELECT name FROM teams WHERE id = ?').get(teamId);
+  const h = db.prepare('SELECT name FROM homebases WHERE id = ?').get(homebaseId);
+  if (!t || !h) return homebasesPage(res, { error: 'Choose a team and a location.' });
+  db.prepare(`UPDATE teams SET ${col} = ? WHERE id = ?`).run(homebaseId, teamId);
+  const label = col === 'finish_id' ? 'finish' : 'homebase';
+  logActivity(req.session.user, `Set ${label} for "${t.name}" to "${h.name}"`);
+  homebasesPage(res, { success: `"${h.name}" is now the ${label} for ${t.name}.` });
+});
+
+// Apply one homebase to every team at once (useful if all teams share a start)
+router.post('/admin/homebases/assign-all', (req, res) => {
+  const homebaseId = toId(req.body.homebase_id);
+  const col = req.body.type === 'finish' ? 'finish_id' : 'homebase_id';
+  const h = db.prepare('SELECT name FROM homebases WHERE id = ?').get(homebaseId);
+  if (!h) return homebasesPage(res, { error: 'Choose a location.' });
+  db.prepare(`UPDATE teams SET ${col} = ?`).run(homebaseId);
+  const label = col === 'finish_id' ? 'finish' : 'homebase';
+  logActivity(req.session.user, `Set ${label} for all teams to "${h.name}"`);
+  homebasesPage(res, { success: `"${h.name}" is now the ${label} for every team.` });
+});
+
+router.post('/admin/homebases/unassign', (req, res) => {
+  const col = req.body.type === 'Finish' ? 'finish_id' : 'homebase_id';
+  db.prepare(`UPDATE teams SET ${col} = NULL WHERE id = ?`).run(toId(req.body.team_id));
+  res.redirect('/admin/homebases');
+});
+
+router.post('/admin/homebases/:id/delete', (req, res) => {
+  const id = toId(req.params.id);
+  const h = db.prepare('SELECT name FROM homebases WHERE id = ?').get(id);
+  if (!h) return res.redirect('/admin/homebases');
+  db.prepare('DELETE FROM homebases WHERE id = ?').run(id);
+  logActivity(req.session.user, `Deleted homebase "${h.name}"`);
+  homebasesPage(res, { success: `Deleted "${h.name}".` });
+});
+
+module.exports = router;

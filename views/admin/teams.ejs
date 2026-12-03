@@ -1,0 +1,52 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow">Admin</p>
+  <h1>Teams</h1>
+  <% if (error) { %><p class="alert"><%= error %></p><% } %>
+  <% if (success) { %><p class="notice"><%= success %></p><% } %>
+
+  <div class="split mt">
+    <div class="card">
+      <h2>Create a team</h2>
+      <form action="/admin/teams" method="POST">
+        <label for="name">Team name</label>
+        <input id="name" name="name" placeholder="e.g. Team Bravo" value="<%= form.name || '' %>" required>
+        <label for="homebase_id">Homebase</label>
+        <select id="homebase_id" name="homebase_id">
+          <option value="">Not set</option>
+          <% homebases.forEach(h => { %><option value="<%= h.id %>" <%= String(form.homebase_id) === String(h.id) ? 'selected' : '' %>><%= h.name %></option><% }) %>
+        </select>
+        <button class="btn btn-block mt-lg">Create team</button>
+      </form>
+      <p class="hint">Add players to a team from its Edit page, or from <a href="/admin/users">Users</a>.</p>
+    </div>
+
+    <div class="card">
+      <h2>All teams (<%= teams.length %>)</h2>
+      <% if (!teams.length) { %>
+        <p class="empty">No teams yet. Create one on the left.</p>
+      <% } else { %>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Team</th><th>Members</th><th>Homebase</th><th>Progress</th><th></th></tr></thead>
+          <tbody>
+          <% teams.forEach(t => { %>
+            <tr>
+              <td><b><%= t.name %></b></td>
+              <td><%= t.members %></td>
+              <td><%= t.homebase || '—' %></td>
+              <td>
+                <div class="bar" title="<%= t.dips %> of <%= t.totalLocations %> locations"><span style="width:<%= t.progress %>%"></span></div>
+                <span class="small muted"><%= t.dips %> / <%= t.totalLocations %> dips</span>
+              </td>
+              <td class="actions-cell"><a class="btn btn-sm btn-ghost" href="/admin/teams/<%= t.id %>">Edit</a></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>
