@@ -1,4 +1,3 @@
-
 // GPS configuration
 const gpsOptions = {
     enableHighAccuracy: true,
