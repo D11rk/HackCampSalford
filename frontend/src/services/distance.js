@@ -1,4 +1,3 @@
-
 // Maximum permitted dipping distance in metres
 export const DIPPING_RADIUS = 15;
 
