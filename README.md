@@ -1,7 +1,7 @@
 # Dipping App
 
 ## Setup
-1. Install Node.js (v18+)
+1. Install Node.js (v22+, needed for the built-in `node:sqlite` database)
 2. `npm install`
 3. `npm start`  (or `npm run dev` to auto-restart on changes)
 4. Open http://localhost:3000
