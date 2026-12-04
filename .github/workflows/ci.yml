@@ -1,1 +1,40 @@
+name: Frontend CI
+
+on:
+  push:
+    branches:
+      - haroon
+      - main
+      - 'feature/**'
+
+  pull_request:
+    branches:
+      - main
+      - haroon
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-tests:
+    name: Run Frontend Tests
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run automated tests
+        run: npm test
 
