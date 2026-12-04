@@ -2,193 +2,98 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-    isGeolocationSupported,
-    getCurrentLocation,
-    watchLocation,
-    stopWatchingLocation
-} from "../src/services/geolocation.js";
+    DIPPING_RADIUS,
+    calculateDistance,
+    isWithinRange
+} from "../src/services/distance.js";
 
-// Simulates GPS position
-const mockPosition = {
-    coords: {
-        latitude: 51.5074,
-        longitude: -0.1278,
-        accuracy: 5
-    },
-    timestamp: 1767261600000
-};
+// Tests the permitted dipping radius
+test("Dipping radius is 15 metres", () => {
 
-// Temporarily replaces the browser navigator
-function mockNavigator(t, navigatorValue) {
+    assert.equal(DIPPING_RADIUS, 15);
 
-    const original = Object.getOwnPropertyDescriptor(
-        globalThis,
-        "navigator"
+});
+
+// Tests identical GPS coordinates
+test("Identical coordinates have zero distance", () => {
+
+    const distance = calculateDistance(
+        51.5074,
+        -0.1278,
+        51.5074,
+        -0.1278
     );
 
-    Object.defineProperty(globalThis, "navigator", {
-        configurable: true,
-        value: navigatorValue
-    });
+    assert.equal(distance, 0);
 
-    t.after(() => {
-        if (original) {
-            Object.defineProperty(
-                globalThis,
-                "navigator",
-                original
-            );
-        } else {
-            delete globalThis.navigator;
-        }
-    });
-}
+});
 
-// Test 1: Geolocation is supported
-test("Detects geolocation support", (t) => {
+// Tests a known geographical distance
+test("One degree of latitude is approximately 111.2 km", () => {
 
-    mockNavigator(t, {
-        geolocation: {}
-    });
+    const distance = calculateDistance(
+        0, 0, 1, 0
+    );
+
+    assert.ok(
+        Math.abs(distance - 111195) < 1
+    );
+
+});
+
+// Tests that distance works in both directions
+test("Distance is symmetric", () => {
+
+    const firstDistance = calculateDistance(
+        51, 0, 52, 1
+    );
+
+    const secondDistance = calculateDistance(
+        52, 1, 51, 0
+    );
+
+    assert.ok(
+        Math.abs(firstDistance - secondDistance) < 0.001
+    );
+
+});
+
+// Tests a checkpoint within dipping range
+test("A nearby checkpoint is within range", () => {
 
     assert.equal(
-        isGeolocationSupported(),
+        isWithinRange(0, 0, 0.0001, 0),
         true
     );
+
 });
 
-// Test 2: Geolocation is unsupported
-test("Detects unsupported geolocation", (t) => {
-
-    mockNavigator(t, {});
+// Tests a checkpoint outside dipping range
+test("A distant checkpoint is outside range", () => {
 
     assert.equal(
-        isGeolocationSupported(),
+        isWithinRange(0, 0, 0.0002, 0),
         false
     );
+
 });
 
-// Test 3: Retrieves current GPS location
-test("Retrieves current GPS location", async (t) => {
+// Tests locations close to the 15-metre boundary
+test("Locations just inside and outside 15 metres are distinguished", () => {
 
-    mockNavigator(t, {
-        geolocation: {
-            getCurrentPosition(success) {
-                success(mockPosition);
-            }
-        }
-    });
+    const degrees = metres =>
+        metres / 6371000 * 180 / Math.PI;
 
-    const location = await getCurrentLocation();
-
-    assert.equal(location.latitude, 51.5074);
-    assert.equal(location.longitude, -0.1278);
-    assert.equal(location.accuracy, 5);
     assert.equal(
-        location.timestamp,
-        mockPosition.timestamp
-    );
-});
-
-// Test 4: Handles denied GPS permission
-test("Handles denied GPS permission", async (t) => {
-
-    mockNavigator(t, {
-        geolocation: {
-            getCurrentPosition(success, error) {
-                error({
-                    code: 1,
-                    message: "Permission denied"
-                });
-            }
-        }
-    });
-
-    await assert.rejects(
-        () => getCurrentLocation()
-    );
-});
-
-// Test 5: Handles unavailable GPS position
-test("Handles unavailable GPS position", async (t) => {
-
-    mockNavigator(t, {
-        geolocation: {
-            getCurrentPosition(success, error) {
-                error({
-                    code: 2,
-                    message: "Position unavailable"
-                });
-            }
-        }
-    });
-
-    await assert.rejects(
-        () => getCurrentLocation()
-    );
-});
-
-// Test 6: Handles GPS timeout
-test("Handles GPS timeout", async (t) => {
-
-    mockNavigator(t, {
-        geolocation: {
-            getCurrentPosition(success, error) {
-                error({
-                    code: 3,
-                    message: "Location request timed out"
-                });
-            }
-        }
-    });
-
-    await assert.rejects(
-        () => getCurrentLocation()
-    );
-});
-
-// Test 7: Watches GPS location
-test("Starts continuous GPS tracking", (t) => {
-
-    mockNavigator(t, {
-        geolocation: {
-            watchPosition(success) {
-                success(mockPosition);
-                return 123;
-            }
-        }
-    });
-
-    let receivedLocation = null;
-
-    const watchId = watchLocation(
-        location => {
-            receivedLocation = location;
-        },
-        () => assert.fail("Unexpected GPS error")
+        isWithinRange(0, 0, degrees(14.99), 0),
+        true
     );
 
-    assert.equal(watchId, 123);
-    assert.equal(receivedLocation.latitude, 51.5074);
-    assert.equal(receivedLocation.longitude, -0.1278);
-    assert.equal(receivedLocation.accuracy, 5);
+    assert.equal(
+        isWithinRange(0, 0, degrees(15.01), 0),
+        false
+    );
+
 });
 
-// Test 8: Stops GPS tracking
-test("Stops continuous GPS tracking", (t) => {
-
-    let clearedWatchId = null;
-
-    mockNavigator(t, {
-        geolocation: {
-            clearWatch(watchId) {
-                clearedWatchId = watchId;
-            }
-        }
-    });
-
-    stopWatchingLocation(123);
-
-    assert.equal(clearedWatchId, 123);
-});
 
