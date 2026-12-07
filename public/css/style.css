@@ -98,7 +98,7 @@ textarea { width:100%; padding:.7rem .8rem; border:1px solid var(--line); border
 textarea:focus { outline:2px solid var(--red); border-color:var(--red); }
 .check { display:flex; align-items:center; gap:.5rem; font-weight:400; font-size:.9rem; margin:.4rem 0; }
 .check input { width:auto; }
-.option-row { display:grid; grid-template-columns:auto 1fr; gap:.6rem; align-items:center; margin-bottom:.5rem; }
+.option-row { display:grid; grid-template-columns:auto 1fr auto; gap:.6rem; align-items:center; margin-bottom:.5rem; }
 .option-row input[type=radio] { width:auto; }
 .two-col { display:grid; grid-template-columns:1fr 1fr; gap:0 1rem; }
 
@@ -241,3 +241,46 @@ details summary { cursor:pointer; color:var(--muted); }
   table { font-size:.85rem; }
   .filter-bar > div { min-width:0; flex:1; }
 }
+
+/* ---------- Puzzle builder (admin) ---------- */
+.kind-picker { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:.5rem; margin:.3rem 0 .6rem; }
+.kind-card { display:flex; gap:.5rem; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:.6rem .7rem; cursor:pointer; font-weight:400; margin:0; }
+.kind-card:hover { border-color:var(--red); }
+.kind-card input { width:auto; margin:.2rem 0 0; accent-color:var(--red); }
+.kind-card b { display:block; font-size:.9rem; }
+.kind-card small { display:block; color:var(--muted); font-size:.78rem; line-height:1.3; margin-top:.15rem; }
+.kind-card:has(input:checked) { border-color:var(--red); background:var(--pink); }
+.kind-section { margin-top:.4rem; }
+.row-num { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--ink); color:#fff; font-size:.75rem; font-weight:700; }
+.row-remove { width:34px; height:34px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--muted); font-size:1.2rem; line-height:1; cursor:pointer; }
+.row-remove:hover { color:var(--red); border-color:var(--red); }
+.row-remove:disabled { opacity:.35; cursor:default; }
+.puzzle-box { border:1px dashed var(--line); border-radius:10px; padding:.4rem 1rem .8rem; margin-top:1.2rem; }
+.puzzle-switch { font-weight:600; font-size:.95rem; }
+.link-btn { background:none; border:0; padding:0; color:var(--red); font:inherit; font-size:.85rem; text-decoration:underline; cursor:pointer; }
+dialog.modal.modal-wide { width:min(720px, 96vw); }
+dialog.modal.modal-wide .modal-body { max-height:75vh; overflow:auto; }
+
+/* ---------- Player: challenge pop-up ---------- */
+.q-text { font-size:1.1rem; font-weight:600; margin:.2rem 0 1rem; }
+.tile-row { display:flex; flex-wrap:wrap; gap:.4rem; min-height:48px; margin:.4rem 0; }
+.answer-row { border:2px dashed var(--line); border-radius:10px; padding:.4rem; }
+.tile { width:44px; height:44px; border:0; border-radius:8px; background:var(--ink); color:#fff; font-size:1.2rem; font-weight:800; cursor:pointer; }
+.answer-row .tile { background:var(--red); }
+.order-list { list-style:none; counter-reset:o; padding:0; margin:.4rem 0; }
+.order-list li { counter-increment:o; display:flex; align-items:center; gap:.6rem; border:1px solid var(--line); border-radius:8px; padding:.4rem .5rem .4rem .7rem; margin-bottom:.4rem; background:#fff; }
+.order-list li::before { content:counter(o); display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--red); color:#fff; font-size:.75rem; font-weight:700; flex:none; }
+.order-text { flex:1; font-weight:500; }
+.order-btns { display:flex; gap:.3rem; }
+.order-btns button, .wheel button { width:40px; height:40px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; font-size:.9rem; }
+.order-btns button:active, .wheel button:active { background:var(--pink); }
+.wheels { display:flex; justify-content:center; gap:.6rem; margin:.6rem 0; }
+.wheel { display:flex; flex-direction:column; align-items:center; gap:.3rem; }
+.wheel-digit { display:grid; place-items:center; width:48px; height:56px; border-radius:8px; background:var(--ink); color:#fff; font-size:1.8rem; font-weight:800; font-variant-numeric:tabular-nums; }
+
+/* ---------- Player: back-to-homebase reminder ---------- */
+.go-home { display:flex; gap:.8rem; align-items:center; background:#1e6b33; color:#fff; border-radius:10px; padding:.9rem 1.1rem; margin:0 0 1rem; }
+.go-home p { margin:.2rem 0 0; font-size:.9rem; opacity:.9; }
+.go-home-icon { font-size:2rem; line-height:1; }
+.go-home.small-go { display:block; font-size:.95rem; margin:.8rem 0; }
+.card.highlight { border:2px solid #1e6b33; }

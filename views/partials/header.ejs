@@ -46,6 +46,7 @@
     <div class="actions">
       <% if (user) { %>
         <span class="badge <%= user.role %>"><%= user.role === 'admin' ? 'Admin' : user.username %></span>
+        <% if (user.role === 'admin') { %><a class="small <%= on('/account/password') %>" href="/account/password">Change password</a><% } %>
         <form action="/logout" method="POST"><button type="submit" class="btn btn-sm btn-ghost">Log out</button></form>
       <% } else { %>
         <a class="btn btn-sm" href="/login">Log in</a>

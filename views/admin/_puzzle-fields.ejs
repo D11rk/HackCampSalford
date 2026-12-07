@@ -1,0 +1,82 @@
+<%#
+  Puzzle form fields (no <form> tag, no location picker, no submit button).
+  Needs: form (values), kinds, limits, pid (unique prefix for element ids on this page).
+  public/js/puzzle-form.js makes it interactive (switch type, add/remove answers).
+%>
+<%
+  const f = form || {};
+  const kind = kinds[f.kind] ? f.kind : 'choice';
+  const lastFilled = (prefix, max) => { let n = -1; for (let i = 0; i < max; i++) if (f[prefix + '_' + i]) n = i; return n; };
+  const optionCount = Math.max(2, lastFilled('option', limits.choiceMax) + 1);
+  const orderCount = Math.max(limits.orderMin, lastFilled('order', limits.orderMax) + 1);
+%>
+<div class="puzzle-fields" data-puzzle data-choice-max="<%= limits.choiceMax %>" data-order-min="<%= limits.orderMin %>" data-order-max="<%= limits.orderMax %>">
+  <label>Puzzle type</label>
+  <div class="kind-picker">
+    <% Object.entries(kinds).forEach(([k, meta]) => { %>
+      <label class="kind-card">
+        <input type="radio" name="kind" value="<%= k %>" <%= k === kind ? 'checked' : '' %>>
+        <span><b><%= meta.label %></b><small><%= meta.hint %></small></span>
+      </label>
+    <% }) %>
+  </div>
+
+  <label for="<%= pid %>-text">Question or clue</label>
+  <textarea id="<%= pid %>-text" name="question_text" rows="2" placeholder="e.g. What colour is the door of the old church?" required><%= f.question_text || '' %></textarea>
+
+  <label for="<%= pid %>-points">Points</label>
+  <input type="number" id="<%= pid %>-points" name="points" min="0" max="1000" value="<%= f.points != null ? f.points : 10 %>" required style="max-width:140px">
+
+  <!-- Multiple choice -->
+  <div class="kind-section" data-kind="choice">
+    <label>Answers <span class="muted">(tick the correct one)</span></label>
+    <div data-rows="option">
+      <% for (let i = 0; i < optionCount; i++) { %>
+        <div class="option-row" data-row>
+          <input type="radio" name="correct" value="<%= i %>" aria-label="This answer is correct" <%= String(f.correct) === String(i) ? 'checked' : '' %>>
+          <input name="option_<%= i %>" placeholder="Answer <%= i + 1 %>" value="<%= f['option_' + i] || '' %>">
+          <button type="button" class="row-remove" data-remove aria-label="Remove this answer">&times;</button>
+        </div>
+      <% } %>
+    </div>
+    <button type="button" class="btn btn-sm btn-ghost" data-add="option">+ Add another answer</button>
+    <p class="hint">Add as many answers as you like (2 to <%= limits.choiceMax %>).</p>
+  </div>
+
+  <!-- Typed answer -->
+  <div class="kind-section" data-kind="text">
+    <label for="<%= pid %>-answer">Correct answer</label>
+    <input id="<%= pid %>-answer" name="correct_answer" placeholder="e.g. Blue" value="<%= f.correct_answer || '' %>" required>
+    <p class="hint">Capitals and extra spaces don't matter.</p>
+  </div>
+
+  <!-- Word scramble -->
+  <div class="kind-section" data-kind="scramble">
+    <label for="<%= pid %>-scramble">The word to unscramble</label>
+    <input id="<%= pid %>-scramble" name="scramble_word" placeholder="e.g. THAMES" maxlength="15" value="<%= f.scramble_word || '' %>" required style="text-transform:uppercase">
+    <p class="hint">One word, 3&ndash;15 letters. Players get the letters jumbled up and tap them back in order.</p>
+  </div>
+
+  <!-- Put in order -->
+  <div class="kind-section" data-kind="order">
+    <label>Items, <b>in the correct order</b></label>
+    <div data-rows="order">
+      <% for (let i = 0; i < orderCount; i++) { %>
+        <div class="option-row" data-row>
+          <span class="row-num"><%= i + 1 %></span>
+          <input name="order_<%= i %>" placeholder="Item <%= i + 1 %>" value="<%= f['order_' + i] || '' %>">
+          <button type="button" class="row-remove" data-remove aria-label="Remove this item">&times;</button>
+        </div>
+      <% } %>
+    </div>
+    <button type="button" class="btn btn-sm btn-ghost" data-add="order">+ Add another item</button>
+    <p class="hint">Players see these shuffled and must move them back into this order (<%= limits.orderMin %> to <%= limits.orderMax %> items).</p>
+  </div>
+
+  <!-- Code lock -->
+  <div class="kind-section" data-kind="code">
+    <label for="<%= pid %>-code">Lock code</label>
+    <input id="<%= pid %>-code" name="code" inputmode="numeric" pattern="[0-9]{3,6}" maxlength="6" placeholder="e.g. 1666" value="<%= f.code || '' %>" required style="max-width:160px">
+    <p class="hint">3&ndash;6 digits. Put the clue to the code in the question above.</p>
+  </div>
+</div>

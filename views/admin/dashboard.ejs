@@ -2,6 +2,7 @@
 <div class="wrap page">
   <p class="eyebrow">Admin dashboard</p>
   <h1>Welcome, <%= user.username %></h1>
+  <% if (notice) { %><p class="notice"><%= notice %></p><% } %>
 
   <div class="dash-grid">
     <div>
@@ -53,6 +54,11 @@
         <% } %>
       <% } %>
       <p class="hint">While no timer is set, teams can play freely. Once the timer ends, no more dips can be completed.</p>
+      <form action="/admin/match/reset" method="POST" class="mt"
+            data-confirm="Start a new match? This clears ALL dips, finish times and the timer so every team can dip every location again. Teams, players, locations and puzzles are kept. Download any reports you need first.">
+        <button class="btn btn-block btn-danger-ghost"<%= event.status === 'running' ? ' disabled title="Stop the challenge first"' : '' %>>Reset match (new game)</button>
+      </form>
+      <% if (event.status === 'running') { %><p class="hint">Stop the challenge before resetting the match.</p><% } %>
 
       <h2 class="mt-lg">Latest dips <a class="small" href="/admin/dips" style="font-weight:400">see all</a></h2>
       <% if (!recent.length) { %>

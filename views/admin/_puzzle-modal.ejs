@@ -1,0 +1,27 @@
+<%#
+  Pop-up "Add puzzle" form. Open it with any button that has data-add-puzzle="<location id>".
+  Needs: locations (with puzzle_id), kinds, limits, back (where to return after saving).
+  If saving fails, the full "Add puzzle" page is shown with the error and what was typed.
+%>
+<dialog class="modal modal-wide" id="puzzle-modal" aria-labelledby="puzzle-modal-title">
+  <div class="modal-head">
+    <h2 id="puzzle-modal-title">Add a puzzle</h2>
+    <button type="button" class="modal-close" aria-label="Close" data-close>&times;</button>
+  </div>
+  <form action="/admin/questions" method="POST" class="modal-body">
+    <input type="hidden" name="back" value="<%= back %>">
+    <label for="pm-location">Dip location</label>
+    <select id="pm-location" name="dip_location_id" required>
+      <option value="">Choose a location&hellip;</option>
+      <% locations.forEach(l => { %>
+        <option value="<%= l.id %>" <%= l.puzzle_id ? 'disabled' : '' %>><%= l.name %><%= l.puzzle_id ? ' (already has a puzzle)' : '' %></option>
+      <% }) %>
+    </select>
+    <% if (locations.every(l => l.puzzle_id)) { %><p class="hint">Every location already has a puzzle. Add a new location first, or edit an existing puzzle.</p><% } %>
+    <%- include('_puzzle-fields', { form: { kind: 'choice', points: 10 }, kinds, limits, pid: 'pm' }) %>
+    <div class="btn-row mt-lg">
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+      <button class="btn">Save puzzle</button>
+    </div>
+  </form>
+</dialog>

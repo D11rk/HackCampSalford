@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('admin','user')) DEFAULT 'user',
   team_id INTEGER,
+  must_change_password INTEGER NOT NULL DEFAULT 0, -- 1 = admin gave a temporary password
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE SET NULL
 );
@@ -40,15 +41,18 @@ CREATE TABLE IF NOT EXISTS questions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   dip_location_id INTEGER NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('question','puzzle')) DEFAULT 'question',
+  -- Puzzle type: choice (multiple choice), text (type the answer), scramble (unscramble a word),
+  -- order (put items in the right order), code (set a number lock)
+  kind TEXT,
   question_text TEXT NOT NULL,
-  correct_answer TEXT NOT NULL,
+  correct_answer TEXT NOT NULL, -- the answer for text / scramble / code puzzles
   points INTEGER NOT NULL DEFAULT 10,
   FOREIGN KEY (dip_location_id) REFERENCES dip_locations(id) ON DELETE CASCADE
 );
 
--- Multiple-choice options for a question. If a question has no options,
--- players type their answer and it is compared with questions.correct_answer.
--- A location with no question at all is a plain "dip" (just press Dip).
+-- choice puzzles: the options (is_correct marks the right one)
+-- order puzzles: the items, saved in the correct order (lowest id first)
+-- A location with no puzzle at all is a plain "dip" (just press Dip).
 CREATE TABLE IF NOT EXISTS answers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   question_id INTEGER NOT NULL,

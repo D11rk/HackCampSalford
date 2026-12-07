@@ -9,9 +9,9 @@ This guide explains our website in plain English. You don't need to know how to 
 Dip Radius is a website for an outdoor team challenge.
 
 - The **organiser** (admin) uses a laptop to set up the challenge and watch it happen.
-- The **players** use their phones to walk to places on a map, check in there ("dip"), and answer puzzles.
+- The **players** use their phones to walk to places on a map, check in there ("dip"), and solve small puzzles.
 
-The team with the most points wins.
+The team with the most points wins. Only the organiser sees points and rankings; players don't, and they aren't told whether an answer was right.
 
 ---
 
@@ -19,16 +19,17 @@ The team with the most points wins.
 
 1. The **organiser** creates the teams.
 2. The organiser puts **locations** on the map (the places players must visit).
-3. The organiser adds **puzzles** to some locations (multiple-choice questions).
+3. The organiser adds a **puzzle** to some locations. There are 5 types (see below). This can be done in the same form as adding the location, or with the small **Add puzzle** pop-up.
 4. The organiser sets a **Home Base** (start) and a **Finish** point for each team.
-5. **Players** log in on their phones and **choose their team**.
+5. **Players** log in on their phones with the temporary password the organiser gave them. They **choose their own password**, then **choose their team**.
 6. The organiser presses **Start challenge** and the countdown timer begins.
-7. Players walk to a location. When they are **within 15 metres**, they press **"I'm here"**.
-   - If the location has a puzzle, they answer it.
+7. Players walk to a location. When they are **within 15 metres**, the challenge **pops up by itself** and covers the screen until they answer it. There's no button to press.
+   - If the location has a puzzle, they solve it.
    - If it has no puzzle, they just press **Dip**.
-8. Points are added to the team's score.
-9. When they're done, players go back to their **Home Base or Finish** and press **Complete event**.
+8. Right or wrong, the location gets a **green tick ✓** on the map. Points go on the team's score, but only the organiser can see them.
+9. After the last location, the phone tells the team to **go back to Home Base**. There they press **Complete event**.
 10. The organiser checks the **Rankings** to see who won.
+11. For the next game, the organiser presses **Reset match** on the dashboard. Every team can then dip every location again.
 
 ---
 
@@ -36,15 +37,25 @@ The team with the most points wins.
 
 | Page | What you do there |
 |---|---|
-| **Admin dashboard** | See the totals, start or stop the timer, and watch everyone on a live map |
-| **Users** | Add players and organisers, reset passwords |
+| **Admin dashboard** | See the totals, start or stop the timer, watch everyone on a live map, and **Reset match** for a new game |
+| **Users** | Add players and organisers with a temporary password (they must change it when they first log in), and reset passwords. After a player's first log-in, only the organiser can change their password. |
 | **Teams** | Create teams and add people to them |
-| **Locations** | Add the places players must visit by clicking the map, or by standing there and pressing "Use my current location" |
-| **Puzzles** | Write questions with up to 4 answers for a location |
+| **Locations** | Add the places players must visit by clicking the map, or by standing there and pressing "Use my current location". You can add the puzzle in the same form. The map stays where you left it. |
+| **Puzzles** | Create a puzzle for a location (one per location). Choose from the 5 types below. |
 | **Homebases** | Set where each team starts and finishes |
 | **Dip log** | See who dipped where and when, and whether they were alone |
 | **Rankings** | The leaderboard |
 | **Reports** | Download results as a spreadsheet (opens in Excel) |
+
+**The 5 puzzle types** (all quick and easy):
+
+| Type | What the player does |
+|---|---|
+| **Multiple choice** | Taps one answer. The organiser chooses how many answers there are (2 to 10). |
+| **Type the answer** | Types a word or number. Capital letters don't matter. |
+| **Word scramble** | Taps jumbled letters in the right order to spell a word |
+| **Put in order** | Moves items up and down until they're in the right order |
+| **Code lock** | Turns the number wheels of a padlock to the right code |
 
 ---
 
@@ -53,12 +64,13 @@ The team with the most points wins.
 - **Choose their team** the first time they log in.
 - See a **map** with:
   - a **blue dot** showing where they are,
-  - **numbered red pins** for the places to visit,
+  - **numbered red pins** for the places to visit (they turn into **green ticks ✓** when done),
   - their **teammates** shown as coloured circles with initials.
 - See **how far** they are from the next location.
-- **Dip** at a location and answer its puzzle.
-- See their **points, rank and time left**.
-- **Complete the event** at the end.
+- Walk into a location's circle and the **puzzle pops up** by itself.
+- See **how many locations are done** and the **time left**.
+- Get a **"head back to Home Base"** reminder after the last location, then **Complete the event** there.
+- **Choose their own password** once, the first time they log in. After that, only the organiser can change it.
 
 ---
 
@@ -68,7 +80,8 @@ The team with the most points wins.
 |---|---|
 | **15 metre rule** | You can only dip when you're within 15 m of the location |
 | **Two people should be there** | Dipping alone is still allowed, but it's marked as a **solo dip** and the organiser can give a penalty |
-| **One try per team** | Each team gets one answer per location, so no guessing again and again |
+| **One try per team** | Each team gets one answer per location, so no guessing again and again. Players aren't told if they were right. |
+| **One puzzle per location** | Each location has one puzzle or none (a plain dip) |
 | **Live location** | While the challenge is running, players' locations are shared with their team and the organiser. Sharing stops when the challenge ends. |
 
 ---
@@ -85,8 +98,8 @@ Think of the website like a restaurant:
 
 **Extra tools:**
 - **GPS:** the phone's own location feature, built into every browser.
-- **Passwords** are stored scrambled, so nobody can read them.
-- **Automatic tests:** 20 checks run every time we upload code to GitHub, to make sure nothing has broken.
+- **Passwords** are stored scrambled, so nobody can read them. New accounts get a temporary password that must be changed at first log-in. (There is no sign-up page; the organiser creates every account.)
+- **Automatic tests:** 26 checks run every time we upload code to GitHub, to make sure nothing has broken.
 
 ---
 
@@ -98,6 +111,7 @@ Think of the website like a restaurant:
 | `public/` | **Styling** (colours and layout) and the **map** code |
 | `routes/` | The **brain**: what happens when you click a button |
 | `lib/helpers.js` | The **game rules** (15 m, points and so on) live here, so they're easy to change |
+| `lib/puzzles.js` | The **5 puzzle types**: how they're saved, shown to players and checked |
 | `db/` | The **database** (where everything is saved) |
 | `test/` | The **automatic checks** |
 | `README.md` | Setup instructions for developers |
@@ -111,6 +125,8 @@ Think of the website like a restaurant:
 3. Type `npm install` and press Enter. You only need to do this once.
 4. Type `npm start` and press Enter.
 5. Open **http://localhost:3000** in your browser.
+
+**Ready-made teams:** type `npm run seed:teams` to create **4 teams (Red, Blue, Green, Yellow) with 3 players each**. Their temporary passwords are saved in `player-logins.txt`. That file is never uploaded to GitHub. Hand the logins out, then delete it.
 
 **Test logins:**
 
@@ -126,9 +142,11 @@ Think of the website like a restaurant:
 **Working ✅**
 - Everything the client asked for: teams, the course, home base and finish, the dip log, puzzles, the timer, team choice, the 15 m dip and completing the event
 - Live map, rankings, reports and the phone-friendly layout
+- Players set their own password, the automatic puzzle pop-up, ticks on the map, hidden results, the back-to-Home-Base reminder
+- 5 puzzle types, adding a puzzle while adding a location, and Reset match for a new game
 
 **Still to do ⏳**
-- **Put the website online with https.** Phones will only share their location with a secure (https) website.
+- **Put the website online with https.** Phones will only share their location with a secure (https) website. The app is ready for it: the steps are in README.md under "Deploying". Online, the organiser login is set by the host settings, not the demo password.
 - **Test outside with real phones.** Phone GPS can be 5–20 m off, so the 15 m rule needs a real try.
 - **Read the client's stage pack** and check it against our rules.
 - **Penalties for solo dips** are decided by the organiser, not given automatically.

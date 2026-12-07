@@ -1,14 +1,17 @@
 // Player (contestant) pages: dashboard with map + team, choosing a team, and the dipping flow.
 //
-// Dipping flow (client brief):
-//   1. Player presses "I'm here" -> GPS position is checked against the location's radius (15 m by default)
-//   2. Inside the radius they get either the puzzle (multiple choice) or, if the location has no puzzle, a "Dip" button
-//   3. The dip is logged with who, when, where and how many team members were present.
-//      Solo dips are allowed (no app restriction) but flagged so the organiser can apply a penalty.
+// Dipping flow:
+//   1. The phone watches its GPS. When it's inside a location's radius (15 m by default) it calls /checkin
+//      automatically, and the server checks the position again.
+//   2. A pop-up the player can't close shows the puzzle (5 types, see lib/puzzles.js) or, with no puzzle, a Dip button.
+//   3. The dip is logged with who, when, where and how many team members were present. Solo dips are allowed
+//      but flagged. The player is NOT told if they were right, and never sees points or rank.
+//   4. When every location is done, the player is told to head back to their Home Base / Finish.
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, toId, toNum, validLat, validLng, distanceM, getEvent, teamResults, logActivity, livePositions } = require('../lib/helpers');
+const { RULES, toId, toNum, validLat, validLng, distanceM, getEvent, logActivity, livePositions } = require('../lib/helpers');
+const { playerView, checkAnswer } = require('../lib/puzzles');
 
 const router = express.Router();
 router.use('/user', requireRole('user'));
@@ -63,32 +66,24 @@ router.get('/user/dashboard', (req, res) => {
   const team = myTeam(req.session.user.id);
   let members = [];
   let locations = [];
-  let progress = { dips: 0, points: 0, total: 0 };
+  // Players never see points, rank or right/wrong (client request) - only which locations are done
+  let progress = { dips: 0, total: 0 };
   let next = null;
-  let rank = null;
 
   if (team) {
     members = db.prepare('SELECT id, username FROM users WHERE team_id = ? ORDER BY username').all(team.id);
     locations = db
       .prepare(
         `SELECT l.id, l.name, l.latitude, l.longitude, l.radius_m,
-                d.id IS NOT NULL AS done, d.points_awarded AS points, d.answered_correctly AS correct,
-                d.answer_given IS NULL AS plain_done, d.members_present,
+                d.id IS NOT NULL AS done,
                 EXISTS (SELECT 1 FROM questions q WHERE q.dip_location_id = l.id) AS has_puzzle
          FROM dip_locations l
          LEFT JOIN dips d ON d.dip_location_id = l.id AND d.team_id = ?
          WHERE l.is_active = 1 ORDER BY l.id`
       )
       .all(team.id);
-    progress = {
-      dips: locations.filter((l) => l.done).length,
-      points: locations.reduce((s, l) => s + (l.points || 0), 0),
-      total: locations.length
-    };
+    progress = { dips: locations.filter((l) => l.done).length, total: locations.length };
     next = locations.find((l) => !l.done) || null;
-    const results = teamResults();
-    const r = results.find((t) => t.id === team.id);
-    rank = r ? { rank: r.rank, of: results.length } : null;
   }
 
   res.render('user/dashboard', {
@@ -100,7 +95,7 @@ router.get('/user/dashboard', (req, res) => {
     locations,
     progress,
     next,
-    rank,
+    allDone: progress.total > 0 && progress.dips === progress.total,
     event: getEvent(),
     rules: RULES,
     sharing: !!team && !team.finished_at && getEvent().status === 'running',
@@ -148,7 +143,7 @@ function readPosition(req, res) {
   return { lat, lng };
 }
 
-// Step 1: "I'm here" - check the player's GPS position against the location
+// Step 1: the phone is inside the radius - check its GPS position against the location
 router.post('/user/locations/:id/checkin', (req, res) => {
   const team = gameGuard(req, res);
   if (!team) return;
@@ -182,11 +177,10 @@ router.post('/user/locations/:id/checkin', (req, res) => {
   const base = { ok: true, present, expected: RULES.expectedMembersPresent, solo: present.length < RULES.expectedMembersPresent };
 
   const q = questionFor(loc.id);
-  if (!q) return res.json({ ...base, state: 'dip', points: RULES.plainDipPoints });
+  if (!q) return res.json({ ...base, state: 'dip' });
 
-  // Never send the correct answer to the browser
-  const options = db.prepare('SELECT id, answer_text AS text FROM answers WHERE question_id = ? ORDER BY id').all(q.id);
-  res.json({ ...base, state: 'question', question: { type: q.type, text: q.question_text, points: q.points, options } });
+  // playerView never includes the answer (letters/items come shuffled)
+  res.json({ ...base, state: 'question', question: playerView(q) });
 });
 
 // Step 2: dip (answer the puzzle, or just dip if there is none). One per team per location.
@@ -203,7 +197,7 @@ router.post('/user/locations/:id/answer', (req, res) => {
        AND created_at >= datetime('now', ?) ORDER BY id DESC LIMIT 1`
     )
     .get(req.session.user.id, loc.id, `-${RULES.checkinWindowMinutes} minutes`);
-  if (!mine) return res.status(400).json({ ok: false, message: "Press \"I'm here\" at the location first." });
+  if (!mine) return res.status(400).json({ ok: false, message: 'Get inside the location first, then try again.' });
 
   let given = null; // null = plain dip (no puzzle)
   let correct = false;
@@ -211,18 +205,10 @@ router.post('/user/locations/:id/answer', (req, res) => {
 
   const q = questionFor(loc.id);
   if (q) {
-    const options = db.prepare('SELECT id, answer_text, is_correct FROM answers WHERE question_id = ?').all(q.id);
-    if (options.length) {
-      const pick = options.find((o) => o.id === toId(req.body.answer_id));
-      if (!pick) return res.status(400).json({ ok: false, message: 'Choose an answer.' });
-      given = pick.answer_text;
-      correct = !!pick.is_correct;
-    } else {
-      given = String(req.body.answer_text || '').trim();
-      if (!given) return res.status(400).json({ ok: false, message: 'Type your answer.' });
-      const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-      correct = norm(given) === norm(q.correct_answer);
-    }
+    const result = checkAnswer(q, req.body);
+    if (result.error) return res.status(400).json({ ok: false, message: result.error });
+    given = result.given;
+    correct = result.correct;
     points = correct ? q.points : 0;
   }
 
@@ -240,14 +226,18 @@ router.post('/user/locations/:id/answer', (req, res) => {
     return res.json({ ok: false, state: 'done', message: 'A teammate has already dipped here.' });
   }
 
-  let message = q
-    ? correct
-      ? `Correct! +${points} points for ${team.name}.`
-      : 'Not quite. This dip is logged with 0 points.'
-    : `Dipped! +${points} points for ${team.name}.`;
-  if (solo) message += ' Logged as a solo dip - the organiser may apply a penalty.';
+  // Don't tell the player whether they were right (client request), and don't send points
+  const left = db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM dip_locations l WHERE l.is_active = 1
+       AND NOT EXISTS (SELECT 1 FROM dips d WHERE d.dip_location_id = l.id AND d.team_id = ?)`
+    )
+    .get(team.id).c;
+  const target = endPoints(team).map((p) => p.name).join(' or ');
+  let message = q ? 'Answer saved. This location is complete.' : 'Dipped! This location is complete.';
+  if (solo) message += ' It was logged as a solo dip, so the organiser may apply a penalty.';
 
-  res.json({ ok: true, puzzle: !!q, correct, points, solo, message });
+  res.json({ ok: true, completed: true, puzzle: !!q, solo, allDone: left === 0, homebase: target || null, message });
 });
 
 // ---------- Live location ----------

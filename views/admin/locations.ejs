@@ -9,11 +9,11 @@
     <div class="card">
       <h2>Map</h2>
       <div id="map" class="map tall"></div>
-      <p class="hint">Click the map to set the coordinates for a new location. HB marks homebases.</p>
+      <p class="hint">Click the map to set the coordinates for a new location. The map stays where you leave it. HB marks homebases.</p>
     </div>
     <div class="card">
       <h2>Add a location</h2>
-      <%- include('_location-form', { action: '/admin/locations', form, submitLabel: 'Add location' }) %>
+      <%- include('_location-form', { action: '/admin/locations', form, submitLabel: 'Add location', withPuzzle: true, kinds, limits }) %>
     </div>
   </div>
 
@@ -24,7 +24,7 @@
     <% } else { %>
     <div class="scroll">
       <table>
-        <thead><tr><th>#</th><th>Location</th><th>Coordinates</th><th>Radius</th><th>Questions</th><th>Dips</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Location</th><th>Coordinates</th><th>Radius</th><th>Puzzle</th><th>Dips</th><th>Status</th><th></th></tr></thead>
         <tbody>
         <% locations.forEach((l, i) => { %>
           <tr>
@@ -33,7 +33,13 @@
             <td class="small"><%= l.latitude.toFixed(5) %>, <%= l.longitude.toFixed(5) %></td>
             <td><%= l.radius_m %> m</td>
             <td>
-              <% if (l.questions) { %><%= l.questions %><% } else { %><span class="pill">Plain dip</span> <a class="small" href="/admin/questions/new?location=<%= l.id %>">Add puzzle</a><% } %>
+              <% if (l.puzzle_id) { %>
+                <span class="pill dark"><%= kinds[l.puzzle_kind] ? kinds[l.puzzle_kind].label : 'Puzzle' %></span>
+                <a class="small" href="/admin/questions/<%= l.puzzle_id %>/edit">Edit</a>
+              <% } else { %>
+                <span class="pill">Plain dip</span>
+                <button type="button" class="link-btn small" data-add-puzzle="<%= l.id %>">+ Add puzzle</button>
+              <% } %>
             </td>
             <td><%= l.dips %></td>
             <td><span class="pill <%= l.is_active ? 'green' : '' %>"><%= l.is_active ? 'Active' : 'Inactive' %></span></td>
@@ -55,7 +61,8 @@
   </div>
 </div>
 
-<script type="application/json" id="map-data"><%- safeJson({ locations, homebases }) %></script>
+<%- include('_puzzle-modal', { locations, kinds, limits, back: '/admin/locations' }) %>
+<script type="application/json" id="map-data"><%- safeJson({ locations, homebases, focus }) %></script>
 <script>
   const data = DipMap.readJson('map-data');
   const map = DipMap.create('map');
@@ -70,9 +77,14 @@
     DipMap.pin(map, h.latitude, h.longitude, 'HB', 'hb', '<b>' + DipMap.esc(h.name) + '</b>');
     pts.push([h.latitude, h.longitude]);
   });
-  DipMap.fit(map, pts);
+  // Don't zoom out to everything after adding a location: go to the one just added,
+  // or stay where the map was; only fit everything on a first visit.
+  const restored = DipMap.rememberView(map, 'dip-radius:locations-map');
+  if (data.focus) map.setView([data.focus.lat, data.focus.lng], Math.max(map.getZoom(), 17));
+  else if (!restored) DipMap.fit(map, pts);
   DipMap.picker(map, document.getElementById('latitude'), document.getElementById('longitude'));
   DipMap.trackMe(map);
   DipMap.wireUseLocationButtons(map);
 </script>
+<script src="/js/puzzle-form.js"></script>
 <%- include('../partials/footer') %>

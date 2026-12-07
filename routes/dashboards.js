@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, getEvent, startEvent, stopEvent, resetEvent, logActivity, toId, livePositions } = require('../lib/helpers');
+const { RULES, getEvent, startEvent, stopEvent, resetEvent, resetMatch, logActivity, toId, livePositions } = require('../lib/helpers');
 
 const router = express.Router();
 
@@ -25,6 +25,7 @@ router.get('/admin/dashboard', requireRole('admin'), (req, res) => {
     event,
     rules: RULES,
     mapData: { locations, homebases, live: event.status === 'running' },
+    notice: req.query.new_match ? 'New match ready: all dips are cleared and every team can dip every location again.' : null,
     recent
   });
 });
@@ -50,6 +51,14 @@ router.post('/admin/event/reset', requireRole('admin'), (req, res) => {
   resetEvent();
   logActivity(req.session.user, 'Reset the challenge timer');
   res.redirect('/admin/dashboard');
+});
+
+// New match: wipe all dips so every team can dip every location again
+router.post('/admin/match/reset', requireRole('admin'), (req, res) => {
+  if (getEvent().status === 'running') return res.redirect('/admin/dashboard'); // stop the challenge first
+  const cleared = resetMatch();
+  logActivity(req.session.user, `Started a new match (cleared ${cleared} dips)`);
+  res.redirect('/admin/dashboard?new_match=1');
 });
 
 module.exports = router;

@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db/database');
 const { logActivity } = require('../lib/helpers');
+const { requireLogin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -9,17 +10,12 @@ const homeFor = (role) => (role === 'admin' ? '/admin/dashboard' : '/user/dashbo
 
 router.get('/', (req, res) => res.render('home', { title: 'Home' }));
 router.get('/event-rules', (req, res) => res.render('event-rules', { title: 'Event rules' }));
-router.get('/forgot-password', (req, res) => res.render('forgot', { title: 'Forgot password' }));
 
 // ---------- Login ----------
+// Accounts are only created by an admin (no public sign-up page).
 router.get('/login', (req, res) => {
   if (req.session.user) return res.redirect(homeFor(req.session.user.role));
-  res.render('login', {
-    title: 'Log in',
-    error: null,
-    email: '',
-    notice: req.query.registered ? 'Account created. Please log in.' : null
-  });
+  res.render('login', { title: 'Log in', error: null, email: '', notice: null });
 });
 
 router.post('/login', (req, res) => {
@@ -35,38 +31,57 @@ router.post('/login', (req, res) => {
     if (err) return res.status(500).send('Session error');
     req.session.user = { id: user.id, username: user.username, role: user.role, team_id: user.team_id };
     logActivity(req.session.user, 'Signed in');
+    // An admin gave them a temporary password: they must choose their own first
+    if (user.must_change_password) {
+      req.session.mustChangePassword = true;
+      return res.redirect('/account/password');
+    }
     res.redirect(homeFor(user.role)); // admin -> admin home, user -> player home
   });
 });
 
-// ---------- Register (always creates a standard user, never an admin) ----------
-router.get('/register', (req, res) => {
-  if (req.session.user) return res.redirect(homeFor(req.session.user.role));
-  res.render('register', { title: 'Create account', error: null, form: {} });
-});
+// ---------- Set / change your own password ----------
+function passwordPage(req, res, extra = {}) {
+  res.status(extra.error ? 400 : 200).render('account-password', {
+    title: 'Set your password',
+    forced: !!req.session.mustChangePassword,
+    error: null,
+    success: null,
+    ...extra
+  });
+}
 
-router.post('/register', (req, res) => {
-  const username = (req.body.username || '').trim();
-  const email = (req.body.email || '').trim().toLowerCase();
-  const password = req.body.password || '';
-  const form = { username, email };
-  const fail = (msg) => res.status(400).render('register', { title: 'Create account', error: msg, form });
+// Players set their own password ONCE (replacing the admin's temporary one).
+// After that only an admin can change it (Admin > Users > reset password). Admins can change their own any time.
+function canChangePassword(req, res, next) {
+  if (req.session.user.role === 'admin' || req.session.mustChangePassword) return next();
+  if (req.method === 'GET') return res.redirect('/user/dashboard');
+  res.status(403).render('403', { title: 'Forbidden' });
+}
 
-  if (username.length < 3) return fail('Name must be at least 3 characters.');
-  if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Enter a valid email address.');
-  if (password.length < 8) return fail('Password must be at least 8 characters.');
-  if (password !== req.body.confirm) return fail('Passwords do not match.');
-  if (db.prepare('SELECT 1 FROM users WHERE email = ? OR username = ?').get(email, username)) {
-    return fail('That email or name is already in use.');
+router.get('/account/password', requireLogin, canChangePassword, (req, res) => passwordPage(req, res));
+
+router.post('/account/password', requireLogin, canChangePassword, (req, res) => {
+  const current = req.body.current || '';
+  const next = req.body.password || '';
+  const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.session.user.id);
+
+  if (!user || !bcrypt.compareSync(current, user.password_hash)) {
+    return passwordPage(req, res, { error: 'Your current password is not right.' });
   }
+  if (next.length < 8) return passwordPage(req, res, { error: 'Your new password must be at least 8 characters.' });
+  if (next !== req.body.confirm) return passwordPage(req, res, { error: "The two new passwords don't match." });
+  if (next === current) return passwordPage(req, res, { error: 'Choose a different password from the temporary one.' });
 
-  // Role is hard-coded to 'user' here - the form can never make an admin
-  db.prepare("INSERT INTO users (username, email, password_hash, role) VALUES (?,?,?,'user')").run(
-    username,
-    email,
-    bcrypt.hashSync(password, 10)
+  db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?').run(
+    bcrypt.hashSync(next, 10),
+    req.session.user.id
   );
-  res.redirect('/login?registered=1');
+  logActivity(req.session.user, 'Changed their password');
+  const wasForced = req.session.mustChangePassword;
+  delete req.session.mustChangePassword;
+  if (wasForced) return res.redirect(homeFor(req.session.user.role));
+  passwordPage(req, res, { success: 'Your password has been changed.' });
 });
 
 router.post('/logout', (req, res) => {

@@ -2,3 +2,5 @@ node_modules/
 db/dipping.db
 db/dipping.db-*
 .env
+# Temporary player passwords made by "npm run seed:teams" - never upload these
+player-logins.txt

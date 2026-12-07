@@ -23,31 +23,38 @@
   <% } else { %>
     <% if (team.finished_at) { %><p class="notice"><b><%= team.name %> has completed the event!</b> Finish time: <%= team.finished_at %>.</p><% } %>
     <% if (event.status === 'ended') { %><p class="alert">The challenge has ended. No more dips can be logged.</p><% } %>
+    <% if (allDone && !team.finished_at && event.status !== 'ended') { %>
+      <!-- Every location is done: send the team back to base -->
+      <div class="go-home" role="status">
+        <span class="go-home-icon" aria-hidden="true">&#8962;</span>
+        <div>
+          <b>All locations done &mdash; head back to <%= endPoints.length ? endPoints.map(p => p.name).join(' or ') : 'your homebase' %>!</b>
+          <p>When your team gets there, press <b>Complete event</b> to stop the clock.</p>
+        </div>
+      </div>
+    <% } %>
 
   <div class="cards player-stats">
     <div class="card stat"><span class="label">Team</span><strong><%= team.name %></strong></div>
     <div class="card stat"><span class="label">Homebase</span><strong class="stat-sm"><%= team.homebase || '—' %></strong></div>
-    <div class="card stat"><span class="label">Dips completed</span><strong><%= progress.dips %> of <%= progress.total %></strong></div>
+    <div class="card stat"><span class="label">Locations done</span><strong><%= progress.dips %> of <%= progress.total %></strong></div>
     <div class="card stat">
-      <span class="label"><%= next ? 'Next location' : 'Points' %></span>
-      <strong class="<%= next ? 'stat-sm' : '' %>"><%= next ? next.name : progress.points %></strong>
+      <span class="label"><%= next ? 'Next location' : 'Next stop' %></span>
+      <strong class="stat-sm"><%= next ? next.name : (allDone ? (team.homebase || 'Homebase') : '—') %></strong>
     </div>
   </div>
 
   <% if (sharing) { %>
     <p class="share-banner" id="share-banner"><span class="dot-live"></span> <span>While the challenge is running, your live location is shared with your team and the organiser. It stops when the challenge ends or you complete the event.</span></p>
   <% } %>
-  <p class="small muted mt">
-    <% if (event.status === 'running') { %>Time left: <b id="timer" data-end="<%= event.end %>">--:--:--</b> &middot; <% } %>
-    Points: <b><%= progress.points %></b><% if (rank) { %> &middot; Rank: <b><%= rank.rank %> of <%= rank.of %></b><% } %>
-  </p>
+  <% if (event.status === 'running') { %><p class="small muted mt">Time left: <b id="timer" data-end="<%= event.end %>">--:--:--</b></p><% } %>
 
   <div class="split wide-left mt">
     <div class="card">
       <h2>Team map</h2>
       <div id="map" class="map tall"></div>
       <p class="gps-status" id="gps-status" role="status"><span class="dot-off"></span> Looking for your location&hellip;</p>
-      <p class="hint">The pulsing blue dot is you (the pale circle shows GPS accuracy); tap <b>&#9678;</b> on the map to jump to it. Coloured initials are teammates. Locations are numbered in visiting order; tap one to dip.</p>
+      <p class="hint">The pulsing blue dot is you; tap <b>&#9678;</b> on the map to jump to it. Coloured initials are teammates. Walk into a location's circle and its challenge pops up on its own. Finished locations get a <b>&#10003;</b>.</p>
     </div>
     <div class="stack">
       <div class="card">
@@ -71,7 +78,7 @@
           </details>
         <% } %>
       </div>
-      <div class="card">
+      <div class="card <%= allDone && !team.finished_at ? 'highlight' : '' %>">
         <h2>Homebase</h2>
         <% if (team.homebase) { %>
           <p style="margin:0"><b><%= team.homebase %></b></p>
@@ -98,28 +105,23 @@
       <ul class="loc-list">
         <% locations.forEach((l, i) => { %>
           <li>
-            <span class="loc-name"><span class="loc-num <%= l.done ? 'done' : '' %>"><%= String(i + 1).padStart(2, '0') %></span><%= l.name %></span>
-            <span class="btn-row">
-              <% if (l.done) { %>
-                <% if (l.plain_done) { %><span class="pill green">Dipped · +<%= l.points %></span>
-                <% } else { %><span class="pill <%= l.correct ? 'green' : 'red' %>"><%= l.correct ? 'Correct · +' + l.points : 'Wrong · 0' %></span><% } %>
-              <% } %>
-              <button type="button" class="btn btn-sm <%= l.done ? 'btn-ghost' : '' %>" data-open="<%= l.id %>"><%= l.done ? 'View' : (l.has_puzzle ? 'Open' : 'Dip') %></button>
-            </span>
+            <span class="loc-name"><span class="loc-num <%= l.done ? 'done' : '' %>"><%- l.done ? '&#10003;' : String(i + 1).padStart(2, '0') %></span><%= l.name %></span>
+            <% if (l.done) { %><span class="pill green">Completed &#10003;</span>
+            <% } else { %><span class="pill"><%= l.has_puzzle ? 'Challenge' : 'Plain dip' %></span><% } %>
           </li>
         <% }) %>
       </ul>
+      <p class="hint">No buttons needed: when you're inside a location's circle on the map, its challenge opens automatically.</p>
     <% } %>
   </div>
   <% } %>
 </div>
 
 <% if (team) { %>
-<!-- Dip / puzzle pop-up -->
+<!-- Dip / puzzle pop-up. It opens by itself inside the radius and can't be closed until it's answered. -->
 <dialog class="modal" id="dip-modal" aria-labelledby="dip-title">
   <div class="modal-head">
     <h2 id="dip-title">Location</h2>
-    <button type="button" class="modal-close" aria-label="Close" data-close>&times;</button>
   </div>
   <div class="modal-body" id="dip-body"></div>
 </dialog>
@@ -129,6 +131,7 @@
   homebase: team.homebase ? { name: team.homebase, lat: team.hb_lat, lng: team.hb_lng } : null,
   finish: team.finish ? { name: team.finish, lat: team.fin_lat, lng: team.fin_lng } : null,
   locked: !!team.finished_at || event.status === 'ended',
+  finished: !!team.finished_at,
   expected: rules.expectedMembersPresent,
   sharing,
   shareEveryMs: rules.liveShareSeconds * 1000
@@ -138,14 +141,18 @@
   const data = DipMap.readJson('map-data');
   const esc = DipMap.esc;
   const byId = Object.fromEntries(data.locations.map((l, i) => [l.id, { ...l, num: String(i + 1).padStart(2, '0') }]));
+  const todo = () => data.locations.filter((l) => !l.done);
 
   // ----- Map -----
   const map = DipMap.create('map');
   const pts = [];
   const route = [];
   data.locations.forEach((l) => {
-    const m = DipMap.pin(map, l.latitude, l.longitude, byId[l.id].num, l.done ? 'done' : '');
-    m.on('click', () => openDip(l.id));
+    const info = l.done
+      ? 'Completed &#10003;'
+      : 'Get within ' + l.radius_m + ' m and the ' + (l.has_puzzle ? 'challenge' : 'Dip button') + ' pops up automatically.';
+    DipMap.pin(map, l.latitude, l.longitude, l.done ? '&#10003;' : byId[l.id].num, l.done ? 'done' : '',
+      '<b>' + esc(byId[l.id].num + ' ' + l.name) + '</b><br>' + info);
     DipMap.circle(map, l.latitude, l.longitude, l.radius_m);
     pts.push([l.latitude, l.longitude]);
     route.push([l.latitude, l.longitude]);
@@ -162,23 +169,45 @@
   if (route.length > 1) L.polyline(route, { color: '#e11d2e', weight: 2, dashArray: '6 6' }).addTo(map);
   DipMap.fit(map, pts);
 
-  // ----- You are here (live) -----
+  // Where to go when every location is done
+  const base = data.finish || data.homebase;
+
+  // ----- Blocking pop-up -----
+  // It can't be closed (no X, Escape and the back button are ignored) until the challenge is answered.
+  const modal = document.getElementById('dip-modal');
+  const body = document.getElementById('dip-body');
+  let busy = false;      // a check-in or pop-up is in progress
+  let canLeave = false;  // set once the answer is saved
+  const coolDown = {};   // location id -> time we may try again (after the server said no)
+  modal.addEventListener('cancel', (e) => { if (!canLeave) e.preventDefault(); });
+  modal.addEventListener('close', () => {
+    if (canLeave) return location.reload(); // reload so the pin shows its tick
+    if (busy) modal.showModal();             // something closed it early: put it back
+  });
+
+  // ----- You are here (live) + automatic pop-up inside a radius -----
   const status = document.getElementById('gps-status');
-  const nextStop = data.locations.find((l) => !l.done);
   let lastSent = 0;
   DipMap.trackMe(map, (me) => {
-    // Distance to the next location you haven't dipped yet
+    const dist = (lat, lng) => Math.round(map.distance([me.lat, me.lng], [lat, lng]));
+    const left = todo();
+    // Nearest location the team still has to do
+    let near = null;
+    left.forEach((l) => {
+      const d = dist(l.latitude, l.longitude);
+      if (!near || d < near.d) near = { l, d };
+    });
+
     let where = '';
-    if (nextStop) {
-      const d = Math.round(map.distance([me.lat, me.lng], [nextStop.latitude, nextStop.longitude]));
-      const inside = d <= nextStop.radius_m;
-      where = ' &middot; <b>' + (inside ? 'You&rsquo;re at ' : d + ' m to ') + esc(byId[nextStop.id].num + ' ' + nextStop.name) + '</b>' +
-        (inside ? ' &mdash; <a href="#" id="dip-now">dip now</a>' : '');
+    if (near) {
+      const inside = near.d <= near.l.radius_m;
+      where = ' &middot; <b>' + (inside ? 'You&rsquo;re at ' : near.d + ' m to ') + esc(byId[near.l.id].num + ' ' + near.l.name) + '</b>';
+      if (inside) autoOpen(near.l.id, me);
+    } else if (base && !data.finished) {
+      where = ' &middot; <b>All done! ' + dist(base.lat, base.lng) + ' m to ' + esc(base.name) + '</b>';
     }
     status.innerHTML = '<span class="dot-live"></span> Your location &plusmn;' + me.accuracy + ' m' + where +
       (me.accuracy > 30 ? ' <span class="pill amber">Weak GPS &mdash; move outside</span>' : '');
-    const dipNow = document.getElementById('dip-now');
-    if (dipNow) dipNow.addEventListener('click', (e) => { e.preventDefault(); openDip(nextStop.id); });
 
     // Share with the server while the challenge is running (at most every few seconds)
     if (data.sharing && Date.now() - lastSent > data.shareEveryMs) {
@@ -217,104 +246,158 @@
     });
   }
   async function post(url, body) {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    try { return await res.json(); } catch { return { ok: false, message: 'Something went wrong. Please try again.' }; }
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      return await res.json();
+    } catch { return { ok: false, message: 'Something went wrong. Please try again.' }; }
   }
   const presentLine = (r) =>
     '<p class="' + (r.solo ? 'alert' : 'hint') + '">' +
     (r.solo
-      ? 'Only ' + esc(r.present.join(', ')) + ' checked in. You can still dip, but it will be logged as a solo dip and may be penalised. Ask a teammate to press "I\'m here" too.'
+      ? 'Only ' + esc(r.present.join(', ')) + ' checked in. You can still go ahead, but it will be logged as a solo dip and may be penalised. Teammates check in automatically when they step inside the circle.'
       : 'Checked in: ' + esc(r.present.join(', ')) + '.') + '</p>';
 
-  // ----- Dip pop-up -----
-  const modal = document.getElementById('dip-modal');
-  const body = document.getElementById('dip-body');
-  let changed = false;
-  modal.querySelector('[data-close]').addEventListener('click', () => modal.close());
-  modal.addEventListener('close', () => { if (changed) location.reload(); });
-  modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
-
-  document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openDip(Number(b.dataset.open))));
-
-  function openDip(id) {
-    const l = byId[id];
-    document.getElementById('dip-title').textContent = l.num + ' · ' + l.name;
-    if (l.done) {
-      body.innerHTML = '<div class="result"><strong>Dipped ✓</strong>' +
-        '<p class="muted">Your team earned ' + (l.points || 0) + ' points here' +
-        (l.members_present < data.expected ? ' (solo dip)' : '') + '.</p></div>';
-    } else if (data.locked) {
-      body.innerHTML = '<p class="muted">Dipping is closed for your team.</p>';
-    } else {
-      body.innerHTML =
-        '<p class="muted" style="margin-top:0">Get within <b>' + l.radius_m + ' m</b> of this location, then press the button. ' +
-        (l.has_puzzle ? 'You\'ll get a puzzle to answer.' : 'There\'s no puzzle here &mdash; you just dip.') + '</p>' +
-        '<p id="dip-msg" role="status"></p>' +
-        '<button type="button" class="btn btn-block" id="checkin-btn">I\'m here</button>';
-      document.getElementById('checkin-btn').addEventListener('click', () => checkIn(id));
+  async function autoOpen(id, me) {
+    if (busy || data.locked || (coolDown[id] || 0) > Date.now()) return;
+    busy = true;
+    const r = await post('/user/locations/' + id + '/checkin', { lat: me.lat, lng: me.lng });
+    if (r.ok && (r.state === 'question' || r.state === 'dip')) {
+      const l = byId[id];
+      document.getElementById('dip-title').textContent = l.num + ' · ' + l.name;
+      if (r.state === 'question') showQuestion(id, r); else showDip(id, r);
+      if (!modal.open) modal.showModal();
+      return;
     }
-    modal.showModal();
-  }
-
-  async function checkIn(id) {
-    const btn = document.getElementById('checkin-btn');
-    const msg = document.getElementById('dip-msg');
-    btn.disabled = true; btn.textContent = 'Checking your location…';
-    msg.className = ''; msg.textContent = '';
-    try {
-      const r = await post('/user/locations/' + id + '/checkin', await getPosition());
-      if (r.ok && r.state === 'question') return showQuestion(id, r);
-      if (r.ok && r.state === 'dip') return showDip(id, r);
-      if (r.state === 'done') changed = true;
-      msg.className = 'alert'; msg.textContent = r.message;
-    } catch (e) {
-      msg.className = 'alert'; msg.textContent = e.message;
-    }
-    btn.textContent = 'Try again'; btn.disabled = false;
+    if (r.state === 'done') return location.reload(); // a teammate already did this one
+    coolDown[id] = Date.now() + 20000; // e.g. GPS wobble put us just outside: try again shortly
+    busy = false;
   }
 
   function showDip(id, r) {
     body.innerHTML =
-      '<div class="result"><strong>You\'re here!</strong><p class="muted">Press Dip to log your team at this location (+' + r.points + ' points).</p></div>' +
+      '<div class="result"><strong>You\'re here!</strong><p class="muted">There\'s no puzzle at this location. Press Dip to log your team.</p></div>' +
       presentLine(r) + '<p id="answer-msg" role="status"></p>' +
       '<button type="button" class="btn btn-block" id="dip-btn">Dip</button>';
     const btn = document.getElementById('dip-btn');
-    btn.addEventListener('click', async () => { btn.disabled = true; submit(id, {}, btn); });
+    btn.addEventListener('click', () => { btn.disabled = true; submit(id, {}, btn); });
   }
+
+  // One small interactive widget per puzzle type. Each returns a function that reads the answer (or null).
+  const widgets = {
+    choice(q, box) {
+      box.innerHTML = q.options.map((o) =>
+        '<label class="choice"><input type="radio" name="answer_id" value="' + o.id + '"> ' + esc(o.text) + '</label>').join('');
+      return () => {
+        const c = box.querySelector('input:checked');
+        return c ? { answer_id: c.value } : null;
+      };
+    },
+    text(q, box) {
+      box.innerHTML = '<label for="answer-text">Your answer</label><input id="answer-text" autocomplete="off" autocapitalize="off">';
+      return () => {
+        const v = box.querySelector('input').value.trim();
+        return v ? { answer_text: v } : null;
+      };
+    },
+    scramble(q, box) {
+      // Tap the letters in the right order to spell the word; tap a placed letter to send it back.
+      box.innerHTML =
+        '<p class="hint" style="margin-top:0">Tap the letters to spell the word.</p>' +
+        '<div class="tile-row answer-row" data-answer></div>' +
+        '<div class="tile-row" data-pool>' +
+        q.letters.map((c, i) => '<button type="button" class="tile" data-i="' + i + '">' + esc(c) + '</button>').join('') +
+        '</div><button type="button" class="btn btn-sm btn-ghost" data-clear>Clear</button>';
+      const pool = box.querySelector('[data-pool]');
+      const answer = box.querySelector('[data-answer]');
+      pool.addEventListener('click', (e) => {
+        const t = e.target.closest('.tile');
+        if (t) answer.appendChild(t);
+      });
+      answer.addEventListener('click', (e) => {
+        const t = e.target.closest('.tile');
+        if (t) pool.appendChild(t);
+      });
+      box.querySelector('[data-clear]').addEventListener('click', () => {
+        [...answer.children].forEach((t) => pool.appendChild(t));
+      });
+      return () => (pool.children.length ? null : { answer_text: [...answer.children].map((t) => t.textContent).join('') });
+    },
+    order(q, box) {
+      // Move the items up and down until they're in the right order.
+      box.innerHTML = '<p class="hint" style="margin-top:0">Use the arrows to put these in the right order (first at the top).</p>' +
+        '<ol class="order-list">' + q.items.map((it) =>
+          '<li data-id="' + it.id + '"><span class="order-text">' + esc(it.text) + '</span>' +
+          '<span class="order-btns"><button type="button" data-move="-1" aria-label="Move up">&#9650;</button>' +
+          '<button type="button" data-move="1" aria-label="Move down">&#9660;</button></span></li>').join('') + '</ol>';
+      const list = box.querySelector('.order-list');
+      list.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-move]');
+        if (!b) return;
+        const li = b.closest('li');
+        if (b.dataset.move === '-1' && li.previousElementSibling) list.insertBefore(li, li.previousElementSibling);
+        if (b.dataset.move === '1' && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
+      });
+      return () => ({ answer_order: [...list.children].map((li) => li.dataset.id).join(',') });
+    },
+    code(q, box) {
+      // A padlock: turn each wheel up or down to set the code.
+      let wheels = '';
+      for (let i = 0; i < q.digits; i++) {
+        wheels += '<div class="wheel"><button type="button" data-step="1" aria-label="Up">&#9650;</button>' +
+          '<span class="wheel-digit">0</span><button type="button" data-step="-1" aria-label="Down">&#9660;</button></div>';
+      }
+      box.innerHTML = '<p class="hint" style="margin-top:0">&#128274; Turn the wheels to set the ' + q.digits + '-digit code.</p><div class="wheels">' + wheels + '</div>';
+      box.querySelector('.wheels').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-step]');
+        if (!b) return;
+        const d = b.parentNode.querySelector('.wheel-digit');
+        d.textContent = (Number(d.textContent) + Number(b.dataset.step) + 10) % 10;
+      });
+      return () => ({ answer_text: [...box.querySelectorAll('.wheel-digit')].map((d) => d.textContent).join('') });
+    }
+  };
 
   function showQuestion(id, r) {
     const q = r.question;
-    const typed = !q.options.length;
+    const make = widgets[q.kind] || widgets.text;
     body.innerHTML =
-      '<p class="eyebrow">' + (q.type === 'puzzle' ? 'Puzzle' : 'Question') + ' · ' + q.points + ' points</p>' +
-      '<p style="font-size:1.1rem;font-weight:600;margin:.2rem 0 1rem">' + esc(q.text) + '</p>' +
-      '<form id="answer-form">' +
-      (typed
-        ? '<label for="answer-text">Your answer</label><input id="answer-text" name="answer_text" autocomplete="off" required>'
-        : q.options.map((o) => '<label class="choice"><input type="radio" name="answer_id" value="' + o.id + '" required> ' + esc(o.text) + '</label>').join('')) +
-      presentLine(r) + '<p class="hint">One attempt per team.</p>' +
+      '<p class="eyebrow">' + (q.type === 'puzzle' ? 'Puzzle' : 'Question') + '</p>' +
+      '<p class="q-text">' + esc(q.text) + '</p>' +
+      '<form id="answer-form"><div id="answer-box"></div>' +
+      presentLine(r) + '<p class="hint">One attempt per team. You won\'t be told if it\'s right.</p>' +
       '<p id="answer-msg" role="status"></p>' +
-      '<button class="btn btn-block mt">Submit answer &amp; dip</button></form>';
+      '<button class="btn btn-block mt">Submit answer</button></form>';
+    const read = make(q, document.getElementById('answer-box'));
     const form = document.getElementById('answer-form');
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const btn = form.querySelector('button');
+      const btn = form.querySelector('button.btn-block');
+      const payload = read();
+      if (!payload) {
+        const m = document.getElementById('answer-msg');
+        m.className = 'alert'; m.textContent = q.kind === 'scramble' ? 'Use all the letters first.' : 'Give an answer first.';
+        return;
+      }
       btn.disabled = true;
-      submit(id, typed ? { answer_text: form.answer_text.value } : { answer_id: (form.querySelector('input[name=answer_id]:checked') || {}).value }, btn);
+      submit(id, payload, btn);
     });
   }
 
   async function submit(id, payload, btn) {
     const r = await post('/user/locations/' + id + '/answer', payload);
     if (r.ok || r.state === 'done') {
-      changed = true;
-      const title = !r.ok ? 'Already dipped' : !r.puzzle ? 'Dipped!' : r.correct ? 'Correct!' : 'Not quite';
+      canLeave = true;
+      const title = !r.ok ? 'Already done' : r.puzzle ? 'Answer saved &#10003;' : 'Dipped &#10003;';
+      const home = r.allDone
+        ? '<p class="go-home small-go"><b>That was the last one! Head back to ' + esc(r.homebase || 'your homebase') + '</b> and press Complete event when you get there.</p>'
+        : '';
       body.innerHTML = '<div class="result"><strong>' + title + '</strong>' +
-        '<p class="muted">' + esc(r.message) + '</p><button type="button" class="btn" id="done-btn">Back to map</button></div>';
+        '<p class="muted">' + esc(r.message || '') + '</p>' + home +
+        '<button type="button" class="btn" id="done-btn">' + (r.allDone ? 'Got it' : 'Back to map') + '</button></div>';
       document.getElementById('done-btn').addEventListener('click', () => modal.close());
     } else {
       const m = document.getElementById('answer-msg');
-      m.className = 'alert'; m.textContent = r.message; btn.disabled = false;
+      m.className = 'alert'; m.textContent = r.message || 'Something went wrong. Please try again.'; btn.disabled = false;
     }
   }
 

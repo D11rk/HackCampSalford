@@ -183,5 +183,20 @@ window.DipMap = (function () {
     });
   }
 
-  return { readJson, create, pin, circle, fit, picker, esc, trackMe, liveLayer, ago, wireUseLocationButtons, TEAM_COLOURS };
+  // Remember where the map was (centre + zoom) for this browser tab, so reloading the page
+  // after adding something doesn't jump back out to show everything. Returns true if restored.
+  function rememberView(map, key) {
+    let restored = false;
+    try {
+      const v = JSON.parse(sessionStorage.getItem(key));
+      if (Array.isArray(v) && v.length === 3) { map.setView([v[0], v[1]], v[2]); restored = true; }
+    } catch (e) { /* ignore */ }
+    map.on('moveend', () => {
+      const c = map.getCenter();
+      try { sessionStorage.setItem(key, JSON.stringify([c.lat, c.lng, map.getZoom()])); } catch (e) { /* ignore */ }
+    });
+    return restored;
+  }
+
+  return { readJson, create, pin, circle, fit, picker, esc, trackMe, liveLayer, ago, wireUseLocationButtons, rememberView, TEAM_COLOURS };
 })();
