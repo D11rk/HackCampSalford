@@ -13,8 +13,8 @@ h2 { margin:2rem 0 1rem; font-size:1.3rem; }
 .site-header { background:#fff; border-bottom:4px solid var(--red); }
 .nav { display:flex; align-items:center; gap:1.5rem; min-height:70px; flex-wrap:wrap; }
 .logo { display:flex; align-items:center; gap:.6rem; font-weight:800; font-size:1.35rem; color:var(--ink); text-decoration:none; }
-.links { display:flex; gap:1.1rem; flex:1; flex-wrap:wrap; }
-.links a { color:var(--ink); text-decoration:none; font-size:.9rem; }
+.links { display:flex; gap:1.1rem; flex:1; flex-wrap:nowrap; }
+.links a { color:var(--ink); text-decoration:none; font-size:.9rem; white-space:nowrap; }
 .links a:hover { color:var(--red); }
 .actions { display:flex; align-items:center; gap:.75rem; }
 .actions form { margin:0; }
@@ -196,7 +196,7 @@ details summary { cursor:pointer; color:var(--muted); }
 .menu-btn.open span:nth-child(2) { opacity:0; }
 .menu-btn.open span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
 
-@media (max-width: 960px) {
+@media (max-width: 1100px) {
   .site-header { position:sticky; top:0; z-index:1000; }
   .nav { flex-wrap:nowrap; min-height:62px; gap:1rem; }
   .menu-btn { display:flex; }
@@ -295,4 +295,26 @@ dialog.modal.modal-wide .modal-body { max-height:75vh; overflow:auto; }
   .site-header, .no-print, footer, .alert { display:none !important; }
   .login-cards { grid-template-columns:1fr 1fr; }
   .login-cards .card { break-inside:avoid; }
+}
+
+/* ---------- Admin menu in the header ---------- */
+.site-header { position:relative; z-index:1100; } /* dropdown sits above maps */
+.account { position:relative; }
+.account-btn { display:flex; align-items:center; gap:.35rem; background:none; border:0; padding:.3rem; cursor:pointer; border-radius:8px; }
+.account-btn:hover { background:#f4f4f5; }
+.caret { font-size:.7rem; color:var(--muted); }
+.account-menu { display:none; position:absolute; right:0; top:calc(100% + .4rem); min-width:190px; background:#fff; border:1px solid var(--line); border-radius:10px;
+                box-shadow:0 12px 30px rgba(0,0,0,.12); padding:.4rem; flex-direction:column; gap:.2rem; }
+.account.open .account-menu { display:flex; }
+.account-menu a { color:var(--ink); text-decoration:none; font-size:.9rem; padding:.55rem .7rem; border-radius:6px; }
+.account-menu a:hover, .account-menu a.active { background:var(--pink); color:var(--red); }
+.account-menu form .btn { width:100%; }
+@media (max-width: 1100px) {
+  .account { display:flex; align-items:center; justify-content:space-between; width:100%; gap:.75rem; }
+  .account-btn { pointer-events:none; padding:0; }
+  .caret { display:none; }
+  .account-menu { display:flex; position:static; flex-direction:row; align-items:center; min-width:0; border:0; box-shadow:none; padding:0; gap:.75rem; }
+  .account-menu a { padding:.4rem 0; color:var(--red); text-decoration:underline; }
+  .account-menu a:hover, .account-menu a.active { background:none; }
+  .account-menu form .btn { width:auto; }
 }
