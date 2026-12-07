@@ -24,6 +24,15 @@
         <a class="card tool" href="/admin/rankings"><h3>Rankings</h3><p>Live leaderboard of every team.</p></a>
         <a class="card tool" href="/admin/reports"><h3>Reports</h3><p>Download dip logs, results and activity.</p></a>
       </div>
+
+      <div class="card bordered mt quick-setup">
+        <h3>Quick start: 4 teams &times; 3 players</h3>
+        <p class="small muted">Creates Team Red, Blue, Green and Yellow with 3 players each (red1 &hellip; yellow3) and shows their temporary passwords once, so you can print them. Teams or players that already exist are kept.</p>
+        <form action="/admin/teams/quick-setup" method="POST" data-confirm="Create the teams and players now? Their temporary passwords will be shown only once, so be ready to print or copy them.">
+          <label class="check"><input type="checkbox" name="reset" value="1"> Also give existing red1&hellip;yellow3 players new temporary passwords</label>
+          <button class="btn">Create teams &amp; players</button>
+        </form>
+      </div>
     </div>
 
     <aside class="card timer-card">

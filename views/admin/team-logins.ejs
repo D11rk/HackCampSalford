@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow">Quick start</p>
+  <h1>Team logins</h1>
+
+  <% if (!logins.length) { %>
+    <p class="notice">All <%= skipped %> players already exist, so nothing changed and their passwords were kept.
+      To print fresh logins, go back and tick &ldquo;Also give existing players new temporary passwords&rdquo;.</p>
+  <% } else { %>
+    <p class="alert"><b>These passwords are shown only once.</b> Print or copy them now. They are not saved anywhere in plain text, so if you leave this page you'll have to issue new ones.</p>
+    <p class="muted">Each player logs in with their email and temporary password, then chooses their own password. After that, only an admin can change it.
+      <% if (skipped) { %><%= skipped %> player<%= skipped === 1 ? '' : 's' %> already existed and kept their password<%= skipped === 1 ? '' : 's' %>.<% } %>
+      <% if (!homebase) { %>No homebase exists yet, so set each team's homebase in Teams.<% } else { %>New teams start and finish at <b><%= homebase.name %></b>; change it in Teams.<% } %></p>
+
+    <div class="btn-row no-print">
+      <button type="button" class="btn" onclick="window.print()">Print logins</button>
+      <a class="btn btn-ghost" href="/admin/teams">Go to teams</a>
+      <a class="btn btn-ghost" href="/admin/dashboard">Back to dashboard</a>
+    </div>
+
+    <div class="cards login-cards mt">
+      <% const teams = [...new Set(logins.map(l => l.team))]; %>
+      <% teams.forEach(t => { %>
+        <div class="card bordered">
+          <h2 style="margin-top:0"><%= t %></h2>
+          <% logins.filter(l => l.team === t).forEach(l => { %>
+            <div class="login-slip">
+              <b><%= l.username %></b>
+              <span>Email: <code><%= l.email %></code></span>
+              <span>Temporary password: <code><%= l.password %></code></span>
+            </div>
+          <% }) %>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+  <% if (!logins.length) { %><p><a class="btn btn-ghost" href="/admin/dashboard">Back to dashboard</a></p><% } %>
+</div>
+<%- include('../partials/footer') %>

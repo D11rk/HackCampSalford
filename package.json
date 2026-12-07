@@ -10,7 +10,7 @@
     "seed:teams": "node scripts/seed-teams.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

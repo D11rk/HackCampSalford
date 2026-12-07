@@ -22,8 +22,10 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+const SqliteStore = require('./lib/session-store');
 app.use(
   session({
+    store: new SqliteStore(), // logins survive restarts and redeploys
     secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
     resave: false,
     saveUninitialized: false,

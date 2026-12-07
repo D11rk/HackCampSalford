@@ -11,9 +11,13 @@ let server;
 // Tests use their own throwaway database so they never touch db/dipping.db
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dip-test-'));
 
+// Fresh random logins for every test run (no real passwords are kept in the code)
+const ADMIN_PW = 'Adm' + require('node:crypto').randomBytes(8).toString('hex');
+const PLAYER_PW = 'Ply' + require('node:crypto').randomBytes(8).toString('hex');
+
 before(async () => {
   server = spawn('node', ['server.js'], {
-    env: { ...process.env, PORT: '3100', DB_FILE: path.join(tmpDir, 'test.db') },
+    env: { ...process.env, PORT: '3100', DB_FILE: path.join(tmpDir, 'test.db'), ADMIN_PASSWORD: ADMIN_PW, DEMO_PLAYER_PASSWORD: PLAYER_PW },
     stdio: 'inherit'
   });
   for (let i = 0; i < 40; i++) {
@@ -53,13 +57,13 @@ test('wrong password is rejected', async () => {
 });
 
 test('admin login goes to admin dashboard', async () => {
-  const res = await fetch(base + '/login', form('email=admin@example.com&password=Admin123!'));
+  const res = await fetch(base + '/login', form('email=admin@example.com&password=' + ADMIN_PW));
   assert.strictEqual(res.status, 302);
   assert.strictEqual(res.headers.get('location'), '/admin/dashboard');
 });
 
 test('player login goes to user dashboard', async () => {
-  const res = await fetch(base + '/login', form('email=user@example.com&password=User123!'));
+  const res = await fetch(base + '/login', form('email=user@example.com&password=' + PLAYER_PW));
   assert.strictEqual(res.status, 302);
   assert.strictEqual(res.headers.get('location'), '/user/dashboard');
 });
@@ -71,7 +75,7 @@ async function login(email, password) {
 }
 
 test('every admin page loads for an admin', async () => {
-  const cookie = await login('admin@example.com', 'Admin123!');
+  const cookie = await login('admin@example.com', ADMIN_PW);
   for (const p of ['/admin/dashboard', '/admin/users', '/admin/teams', '/admin/teams/1', '/admin/locations', '/admin/dips',
     '/admin/questions', '/admin/questions/new', '/admin/homebases', '/admin/rankings', '/admin/reports']) {
     const res = await fetch(base + p, { headers: { cookie } });
@@ -80,20 +84,20 @@ test('every admin page loads for an admin', async () => {
 });
 
 test('players cannot open admin pages', async () => {
-  const cookie = await login('user@example.com', 'User123!');
+  const cookie = await login('user@example.com', PLAYER_PW);
   const res = await fetch(base + '/admin/teams', { headers: { cookie }, redirect: 'manual' });
   assert.strictEqual(res.status, 403);
 });
 
 test('admin can create a team', async () => {
-  const cookie = await login('admin@example.com', 'Admin123!');
+  const cookie = await login('admin@example.com', ADMIN_PW);
   const res = await fetch(base + '/admin/teams', { ...form('name=Team%20Test'), headers: { ...form('').headers, cookie } });
   assert.strictEqual(res.status, 200);
   assert.match(await res.text(), /Team Test/);
 });
 
 test('player check-in is refused when too far away', async () => {
-  const cookie = await login('user@example.com', 'User123!');
+  const cookie = await login('user@example.com', PLAYER_PW);
   const res = await fetch(base + '/user/locations/1/checkin', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', cookie },
@@ -109,7 +113,7 @@ test('register and forgot-password pages are gone', async () => {
 });
 
 test('player can check in and answer, without being told if it was right', async () => {
-  const cookie = await login('user@example.com', 'User123!');
+  const cookie = await login('user@example.com', PLAYER_PW);
   const post = (url, data) =>
     fetch(base + url, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(data) }).then((r) => r.json());
   const checkin = await post('/user/locations/1/checkin', { lat: 51.5081, lng: -0.1281 });
@@ -123,7 +127,7 @@ test('player can check in and answer, without being told if it was right', async
 });
 
 test('report downloads as CSV', async () => {
-  const cookie = await login('admin@example.com', 'Admin123!');
+  const cookie = await login('admin@example.com', ADMIN_PW);
   const res = await fetch(base + '/admin/reports/results?format=csv', { headers: { cookie } });
   assert.strictEqual(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/csv/);
@@ -136,7 +140,7 @@ const postJson = (cookie, url, data) =>
   fetch(base + url, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(data) }).then((r) => r.json());
 
 test('a solo dip is allowed but flagged', async () => {
-  const cookie = await login('user@example.com', 'User123!');
+  const cookie = await login('user@example.com', PLAYER_PW);
   const checkin = await postJson(cookie, '/user/locations/2/checkin', { lat: 51.5101, lng: -0.134 });
   assert.strictEqual(checkin.ok, true);
   assert.strictEqual(checkin.solo, true);
@@ -147,7 +151,7 @@ test('a solo dip is allowed but flagged', async () => {
 });
 
 test('a location without a puzzle is a plain dip', async () => {
-  const cookie = await login('user@example.com', 'User123!');
+  const cookie = await login('user@example.com', PLAYER_PW);
   const checkin = await postJson(cookie, '/user/locations/3/checkin', { lat: 51.5068, lng: -0.1235 });
   assert.strictEqual(checkin.state, 'dip');
   const dip = await postJson(cookie, '/user/locations/3/answer', {});
@@ -157,7 +161,7 @@ test('a location without a puzzle is a plain dip', async () => {
 });
 
 test('scramble, order and code puzzles can be answered and never leak the answer', async () => {
-  const cookie = await login('user@example.com', 'User123!');
+  const cookie = await login('user@example.com', PLAYER_PW);
   const scramble = await postJson(cookie, '/user/locations/4/checkin', { lat: 51.5055, lng: -0.13 });
   assert.strictEqual(scramble.question.kind, 'scramble');
   assert.strictEqual(scramble.question.letters.length, 6);
@@ -211,7 +215,7 @@ test('the server marks every puzzle type right or wrong (for the organiser only)
 });
 
 test('a location can only have one puzzle, and can get one while it is being added', async () => {
-  const admin = await login('admin@example.com', 'Admin123!');
+  const admin = await login('admin@example.com', ADMIN_PW);
   const headers = { ...form('').headers, cookie: admin };
   const dup = await fetch(base + '/admin/questions', {
     ...form('dip_location_id=1&kind=text&question_text=Again%3F&points=5&correct_answer=yes'), headers
@@ -227,8 +231,8 @@ test('a location can only have one puzzle, and can get one while it is being add
 });
 
 test('20 m away is outside the default 15 m radius', async () => {
-  const cookie = await login('user@example.com', 'User123!');
-  const admin = await login('admin@example.com', 'Admin123!');
+  const cookie = await login('user@example.com', PLAYER_PW);
+  const admin = await login('admin@example.com', ADMIN_PW);
   await fetch(base + '/admin/locations', { ...form('name=Radius%20Test&latitude=51.6&longitude=-0.2&is_active=1'), headers: { ...form('').headers, cookie: admin } });
   const page = await (await fetch(base + '/admin/locations', { headers: { cookie: admin } })).text();
   const id = [...page.matchAll(/\/admin\/locations\/(\d+)\/edit/g)].pop()[1];
@@ -239,7 +243,7 @@ test('20 m away is outside the default 15 m radius', async () => {
 });
 
 test('a player without a team can choose one', async () => {
-  const admin = await login('admin@example.com', 'Admin123!');
+  const admin = await login('admin@example.com', ADMIN_PW);
   await fetch(base + '/admin/users', {
     ...form('username=newbie&email=newbie%40example.com&password=Password1&role=user'),
     headers: { ...form('').headers, cookie: admin }
@@ -264,7 +268,7 @@ test('a player without a team can choose one', async () => {
     ...form('current=' + NEWBIE_PW + '&password=Another123&confirm=Another123'), headers: { ...form('').headers, cookie }
   });
   assert.strictEqual(sneaky.status, 403);
-  const adminCookie = await login('admin@example.com', 'Admin123!');
+  const adminCookie = await login('admin@example.com', ADMIN_PW);
   assert.strictEqual((await fetch(base + '/account/password', { headers: { cookie: adminCookie } })).status, 200);
 
   let page = await (await fetch(base + '/user/dashboard', { headers: { cookie } })).text();
@@ -276,7 +280,7 @@ test('a player without a team can choose one', async () => {
 });
 
 test('players can complete the event at their home base', async () => {
-  const cookie = await login('user@example.com', 'User123!');
+  const cookie = await login('user@example.com', PLAYER_PW);
   const far = await postJson(cookie, '/user/finish', { lat: 51.52, lng: -0.12 });
   assert.strictEqual(far.ok, false);
   const done = await postJson(cookie, '/user/finish', { lat: 51.5074, lng: -0.1278 });
@@ -284,7 +288,7 @@ test('players can complete the event at their home base', async () => {
 });
 
 test('live location is only shared while the challenge runs', async () => {
-  const admin = await login('admin@example.com', 'Admin123!');
+  const admin = await login('admin@example.com', ADMIN_PW);
   const user = await login('newbie@example.com', NEWBIE_PW);
   // Team Alpha already finished in an earlier test, so use the other team (switching is allowed before the start)
   await fetch(base + '/user/team', { ...form('team_id=2'), headers: { ...form('').headers, cookie: user } });
@@ -313,7 +317,7 @@ test('players cannot read everyone\'s live positions', async () => {
 // A page can return 200 while its <script> is broken (map, pop-ups and timer all stop working).
 // Parse every inline script on every page to catch that.
 test('inline scripts on every page are valid JavaScript', async () => {
-  const admin = await login('admin@example.com', 'Admin123!');
+  const admin = await login('admin@example.com', ADMIN_PW);
   const user = await login('newbie@example.com', NEWBIE_PW);
   const pages = [
     [null, '/'], [null, '/login'], [null, '/event-rules'], [user, '/user/dashboard'],
@@ -339,11 +343,35 @@ test('seed:teams makes 4 teams of 3 players with temporary passwords, kept out o
   assert.match(execFileSync('node', ['scripts/seed-teams.js'], { env, encoding: 'utf8' }), /already exist/);
 });
 
+test('admin quick setup makes 4 teams x 3 players and shows the logins once', async () => {
+  const admin = await login('admin@example.com', ADMIN_PW);
+  const headers = { ...form('').headers, cookie: admin };
+  const res = await fetch(base + '/admin/teams/quick-setup', { ...form(''), headers });
+  assert.strictEqual(res.headers.get('cache-control'), 'no-store');
+  const html = await res.text();
+  const slips = [...html.matchAll(/Email: <code>([^<]+)<\/code><\/span>\s*<span>Temporary password: <code>([^<]+)<\/code>/g)];
+  assert.strictEqual(slips.length, 12);
+  for (const t of ['Team Red', 'Team Blue', 'Team Green', 'Team Yellow']) assert.match(html, new RegExp(t));
+
+  // A player can log in with the shown password, and must choose their own first
+  const [, email, pw] = slips[0];
+  const first = await fetch(base + '/login', form('email=' + encodeURIComponent(email) + '&password=' + encodeURIComponent(pw)));
+  assert.strictEqual(first.headers.get('location'), '/account/password');
+
+  // Pressing it again changes nothing
+  const again = await (await fetch(base + '/admin/teams/quick-setup', { ...form(''), headers })).text();
+  assert.match(again, /already exist/);
+  // Players can't use it
+  const player = await login('user@example.com', PLAYER_PW);
+  const blocked = await fetch(base + '/admin/teams/quick-setup', { ...form(''), headers: { ...form('').headers, cookie: player }, redirect: 'manual' });
+  assert.strictEqual(blocked.status, 403);
+});
+
 test('reset match lets every team dip again', async () => {
-  const admin = await login('admin@example.com', 'Admin123!');
+  const admin = await login('admin@example.com', ADMIN_PW);
   const res = await fetch(base + '/admin/match/reset', { ...form(''), headers: { ...form('').headers, cookie: admin } });
   assert.strictEqual(res.headers.get('location'), '/admin/dashboard?new_match=1');
-  const user = await login('user@example.com', 'User123!');
+  const user = await login('user@example.com', PLAYER_PW);
   const again = await postJson(user, '/user/locations/1/checkin', { lat: 51.5081, lng: -0.1281 });
   assert.strictEqual(again.ok, true, 'location 1 can be dipped again after the reset');
   const page = await (await fetch(base + '/user/dashboard', { headers: { cookie: user } })).text();

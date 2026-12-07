@@ -4,3 +4,5 @@ db/dipping.db-*
 .env
 # Temporary player passwords made by "npm run seed:teams" - never upload these
 player-logins.txt
+# Logins the app or scripts generate (temporary passwords) - never upload these
+*logins.txt

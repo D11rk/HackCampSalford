@@ -1,9 +1,22 @@
 const { DatabaseSync } = require('node:sqlite');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const db = new DatabaseSync(process.env.DB_FILE || path.join(__dirname, 'dipping.db'));
+const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'dipping.db');
+const db = new DatabaseSync(DB_FILE);
+
+// No passwords live in the code or on GitHub. When the app has to make one up, it goes into
+// local-logins.txt next to the database (git-ignored), and is shown in the terminal.
+const LOGINS_FILE = path.join(path.dirname(DB_FILE), 'local-logins.txt');
+const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const randomPassword = () => Array.from(crypto.randomBytes(12), (b) => ALPHABET[b % ALPHABET.length]).join('');
+function saveLogins(title, rows) {
+  const lines = rows.map((r) => `  ${r.email}  password: ${r.password}`);
+  fs.appendFileSync(LOGINS_FILE, [`${title} (${new Date().toLocaleString('en-GB')})`, ...lines, '', ''].join('\n'));
+  console.log([`${title}:`, ...lines, `(saved in ${LOGINS_FILE})`].join('\n'));
+}
 db.exec('PRAGMA foreign_keys = ON');
 db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
 
@@ -27,7 +40,7 @@ db.exec(`UPDATE questions SET kind = CASE WHEN EXISTS (SELECT 1 FROM answers a W
 // Seed starter data the first time only
 const userCount = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
 if (userCount === 0 && process.env.NODE_ENV === 'production' && !process.env.ADMIN_PASSWORD) {
-  // Never put the public demo admin password (Admin123!) on a live website
+  // The live site's organiser login must come from the host's settings
   console.error("First run online: set ADMIN_EMAIL and ADMIN_PASSWORD in the host's environment variables, then start again.");
   process.exit(1);
 }
@@ -42,12 +55,17 @@ if (userCount === 0) {
   const insertUser = db.prepare(
     'INSERT INTO users (username, email, password_hash, role, team_id) VALUES (?,?,?,?,?)'
   );
-  // Online, set ADMIN_EMAIL and ADMIN_PASSWORD in the host's environment so the public
-  // demo password (Admin123!) is never used. The demo player is only made on your own laptop.
+  // Admin login: ADMIN_EMAIL / ADMIN_PASSWORD from the environment (required online).
+  // On a laptop without them, a random password is made. The demo player is only made on a laptop.
+  const made = [];
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@example.com').trim().toLowerCase();
-  insertUser.run('admin', adminEmail, bcrypt.hashSync(process.env.ADMIN_PASSWORD || 'Admin123!', 10), 'admin', null);
+  const adminPassword = process.env.ADMIN_PASSWORD || randomPassword();
+  if (!process.env.ADMIN_PASSWORD) made.push({ email: adminEmail, password: adminPassword });
+  insertUser.run('admin', adminEmail, bcrypt.hashSync(adminPassword, 10), 'admin', null);
   if (process.env.NODE_ENV !== 'production') {
-    insertUser.run('testuser', 'user@example.com', bcrypt.hashSync('User123!', 10), 'user', team.lastInsertRowid);
+    const playerPassword = process.env.DEMO_PLAYER_PASSWORD || randomPassword();
+    if (!process.env.DEMO_PLAYER_PASSWORD) made.push({ email: 'user@example.com', password: playerPassword });
+    insertUser.run('testuser', 'user@example.com', bcrypt.hashSync(playerPassword, 10), 'user', team.lastInsertRowid);
   }
 
   // Sample dip locations so the map isn't empty
@@ -79,9 +97,21 @@ if (userCount === 0) {
   const l6 = loc.run('Sample Location 6', 51.5090, -0.1220, 15).lastInsertRowid;
   q.run(l6, 'puzzle', 'code', 'Unlock the padlock: the code is the year the Great Fire of London happened.', '1666', 20);
 
-  console.log(process.env.ADMIN_PASSWORD
-    ? `Database seeded: admin is ${adminEmail} (password from ADMIN_PASSWORD)`
-    : 'Database seeded: admin@example.com / Admin123!  and  user@example.com / User123!');
+  console.log(`Database seeded. Admin login: ${adminEmail}`);
+  if (made.length) saveLogins('New logins for this database', made);
 }
+
+// Older copies of this project used demo passwords that were published on GitHub.
+// If any account still has one, give it a new random password so it can't be guessed.
+const RETIRED = ['Admin123!', 'User123!'];
+const retiredFixed = [];
+for (const u of db.prepare("SELECT id, email, password_hash FROM users WHERE email IN ('admin@example.com', 'user@example.com')").all()) {
+  if (RETIRED.some((pw) => bcrypt.compareSync(pw, u.password_hash))) {
+    const password = randomPassword();
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(password, 10), u.id);
+    retiredFixed.push({ email: u.email, password });
+  }
+}
+if (retiredFixed.length) saveLogins('Old public demo passwords replaced', retiredFixed);
 
 module.exports = db;

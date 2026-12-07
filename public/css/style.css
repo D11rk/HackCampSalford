@@ -284,3 +284,15 @@ dialog.modal.modal-wide .modal-body { max-height:75vh; overflow:auto; }
 .go-home-icon { font-size:2rem; line-height:1; }
 .go-home.small-go { display:block; font-size:.95rem; margin:.8rem 0; }
 .card.highlight { border:2px solid #1e6b33; }
+
+/* ---------- Quick start team logins ---------- */
+.quick-setup h3 { margin:0 0 .3rem; }
+.quick-setup form { display:flex; flex-wrap:wrap; gap:.8rem; align-items:center; justify-content:space-between; }
+.login-cards { grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); }
+.login-slip { display:flex; flex-direction:column; gap:.15rem; border-top:1px dashed var(--line); padding:.6rem 0; font-size:.9rem; }
+.login-slip code { font-size:.95rem; background:var(--pink); padding:.05rem .35rem; border-radius:4px; }
+@media print {
+  .site-header, .no-print, footer, .alert { display:none !important; }
+  .login-cards { grid-template-columns:1fr 1fr; }
+  .login-cards .card { break-inside:avoid; }
+}

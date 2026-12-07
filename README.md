@@ -6,17 +6,21 @@
 3. `npm start`  (or `npm run dev` to auto-restart on changes)
 4. Open http://localhost:3000
 
-## Test accounts (created automatically on first run)
-Log in with the email address:
-- Admin: `admin@example.com` / `Admin123!`
-- User:  `user@example.com` / `User123!`
+## Logins (no passwords are kept on GitHub)
+On first run on your laptop the app creates `admin@example.com` and a demo player `user@example.com`
+with **random passwords**. They're printed in the terminal and saved in `db/local-logins.txt`
+(git-ignored). To choose them yourself, set `ADMIN_PASSWORD` / `DEMO_PLAYER_PASSWORD` before the first run.
+Older copies that still use the old public demo passwords get new random ones automatically on start
+(also written to `db/local-logins.txt`).
 
 There is no public sign-up. Admins create accounts with a temporary password; the person must set
 their own at `/account/password` on first log-in. After that, **only an admin can change a player's
 password** (Admin > Users). Admins can change their own from the header link.
 
 ## 4 teams x 3 players
-`npm run seed:teams` creates Team Red, Blue, Green and Yellow with 3 players each
+On the admin dashboard, **Create teams & players** makes Team Red, Blue, Green and Yellow with 3 players
+each and shows their temporary passwords **once** on a printable page (they're not stored in plain text).
+Works the same on the live site. From a terminal, `npm run seed:teams` does the same: it creates Team Red, Blue, Green and Yellow with 3 players each
 (`red1@dipradius.test` ... `yellow3@dipradius.test`) and random temporary passwords.
 The logins go into `player-logins.txt`, which is **git-ignored** - hand them out, then delete it.
 Running it again changes nothing; `npm run seed:teams -- --reset` issues new temporary passwords.
@@ -79,20 +83,28 @@ GPS is most accurate outdoors; indoors it can be 20-50 m off.
 Phones need **https** for GPS. Any Node host that gives you an https address works
 (e.g. Render, Railway, Fly.io, or a VPS behind Caddy/nginx).
 1. Push to GitHub (`player-logins.txt` and `db/dipping.db` are git-ignored, so they stay on your laptop).
-2. On the host: build command `npm install`, start command `npm start`, Node **22 or newer**.
+2. On the host: build command `npm install`, start command `npm start`, Node **22.13 or newer**
+   (`.node-version` asks for 24).
 3. Set these environment variables on the host:
    - `NODE_ENV=production`
    - `SESSION_SECRET` = any long random text (the app refuses to start without it)
    - `ADMIN_EMAIL` and `ADMIN_PASSWORD` = the organiser login for the live site
-     (the app refuses to create a new database without them, so `Admin123!` is never used online;
-     the demo player `user@example.com` is not created online)
+     (the app refuses to create a new database without them; the demo player is not created online)
    - `DB_FILE` = a path on a **persistent disk**, e.g. `/var/data/dipping.db`. Without a disk,
      free hosts wipe the database on every restart/deploy.
-4. Create the players on the live site: either run `npm run seed:teams` in the host's shell
-   (then download/copy `player-logins.txt`), or add them in Admin > Users.
+4. Log in as the admin and press **Create teams & players** on the dashboard (print the logins),
+   or add people in Admin > Users.
 5. Open the https address on a phone and allow location.
 
-Notes: sessions are kept in memory, so everyone has to log in again after a restart. Run one copy of the app (one instance).
+Logins are kept in the database (`sessions` table), so people stay logged in across restarts and deploys.
+Run one copy of the app (one instance), because SQLite is a single file.
+
+### Railway, step by step (about $5/month on the Hobby plan)
+1. railway.com > sign in with GitHub > **New Project > Deploy from GitHub repo** > pick this repo.
+2. Right-click the service > **Attach volume**, mount path `/data`.
+3. **Variables**: `NODE_ENV=production`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DB_FILE=/data/dipping.db`.
+4. **Settings > Networking > Generate Domain** gives the public https link.
+5. Every `git push` to `main` redeploys automatically; the database on the volume is kept.
 
 ## Project structure
 - `server.js`          - app entry point
@@ -102,7 +114,9 @@ Notes: sessions are kept in memory, so everyone has to log in again after a rest
                          `admin-results.js` (rankings, reports), `player.js` (player dashboard + check-in API)
 - `lib/helpers.js`     - rules, distance maths, challenge timer, activity log, rankings
 - `lib/puzzles.js`     - the 5 puzzle types (save, show to players, check answers)
-- `scripts/seed-teams.js` - `npm run seed:teams` (4 teams x 3 players)
+- `lib/team-seed.js`   - 4 teams x 3 players (dashboard button and `npm run seed:teams`)
+- `lib/session-store.js` - keeps logins in SQLite
+- `scripts/seed-teams.js` - `npm run seed:teams`
 - `public/js/maps.js`  - shared map helper
 - `middleware/auth.js` - `requireLogin`, `requireRole('admin' | 'user')`
 - `views/partials/`    - shared header/footer (use `<%- include('../partials/header') %>`)

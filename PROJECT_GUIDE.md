@@ -99,7 +99,7 @@ Think of the website like a restaurant:
 **Extra tools:**
 - **GPS:** the phone's own location feature, built into every browser.
 - **Passwords** are stored scrambled, so nobody can read them. New accounts get a temporary password that must be changed at first log-in. (There is no sign-up page; the organiser creates every account.)
-- **Automatic tests:** 26 checks run every time we upload code to GitHub, to make sure nothing has broken.
+- **Automatic tests:** 27 checks run every time we upload code to GitHub, to make sure nothing has broken.
 
 ---
 
@@ -126,14 +126,9 @@ Think of the website like a restaurant:
 4. Type `npm start` and press Enter.
 5. Open **http://localhost:3000** in your browser.
 
-**Ready-made teams:** type `npm run seed:teams` to create **4 teams (Red, Blue, Green, Yellow) with 3 players each**. Their temporary passwords are saved in `player-logins.txt`. That file is never uploaded to GitHub. Hand the logins out, then delete it.
+**Ready-made teams:** on the admin dashboard, press **Create teams & players**, or type `npm run seed:teams`, to create **4 teams (Red, Blue, Green, Yellow) with 3 players each**. The button shows their temporary passwords once, on a page you can print. The command saves them in `player-logins.txt` instead. That file is never uploaded to GitHub. Hand the logins out, then delete it.
 
-**Test logins:**
-
-| Who | Email | Password |
-|---|---|---|
-| Organiser | admin@example.com | Admin123! |
-| Player | user@example.com | User123! |
+**Test logins:** no passwords are written on GitHub any more. The first time you start the website, it makes a random password for `admin@example.com` (organiser) and `user@example.com` (test player). It shows them in the terminal and saves them in `db/local-logins.txt` on your laptop only. Each teammate's laptop gets its own.
 
 ---
 
