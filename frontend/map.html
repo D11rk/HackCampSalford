@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | GPS Map</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+    <!-- Leaflet CSS -->
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin="">
+
+    <!-- Leaflet JavaScript -->
+
+    <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin="">
+    </script>
+
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <nav class="nav-container">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg" alt="">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="index.html">Home</a>
+                </li>
+
+                <li>
+                    <a href="map.html"
+                       class="active"
+                       aria-current="page">
+                        GPS Map
+                    </a>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <main class="dashboard">
+
+        <div class="container">
+
+            <div class="dashboard-header">
+
+                <p class="eyebrow">
+                    UK Challenge
+                </p>
+
+                <h1>Live GPS Map</h1>
+
+                <p>
+                    Locate checkpoints and check
+                    your dipping eligibility.
+                </p>
+
+            </div>
+
+            <div class="card">
+
+                <div class="gps-status">
+
+                    <span id="gps-dot"
+                          class="status-dot">
+                    </span>
+
+                    <span id="gps-status"
+                          role="status">
+                        GPS not connected
+                    </span>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button id="start-gps"
+                            class="btn btn-primary">
+                        Enable GPS
+                    </button>
+
+                    <button id="centre-map"
+                            class="btn btn-secondary"
+                            disabled>
+                        My location
+                    </button>
+
+                    <button id="stop-gps"
+                            class="btn btn-outline"
+                            disabled>
+                        Stop GPS
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="player-grid">
+
+                <!-- Interactive map -->
+
+                <section class="card">
+
+                    <h2>Challenge Map</h2>
+
+                    <div id="map"
+                         class="map-container"
+                         style="height: 500px; z-index: 1;">
+                    </div>
+
+                    <p class="form-help">
+                        Blue: your location.
+                        Red: checkpoints.
+                        Green: Home Base.
+                    </p>
+
+                </section>
+
+                <!-- GPS information -->
+
+                <aside>
+
+                    <section class="card">
+
+                        <h2>Your Location</h2>
+
+                        <p>
+                            Latitude:
+                            <strong id="latitude">--</strong>
+                        </p>
+
+                        <p>
+                            Longitude:
+                            <strong id="longitude">--</strong>
+                        </p>
+
+                        <p>
+                            GPS accuracy:
+                            <strong id="accuracy">--</strong>
+                        </p>
+
+                    </section>
+
+                    <section class="card">
+
+                        <h2>Nearest Checkpoint</h2>
+
+                        <p id="checkpoint-name">
+                            Waiting for GPS...
+                        </p>
+
+                        <div class="distance-display">
+
+                            <div id="distance"
+                                 class="distance-value">
+                                --
+                            </div>
+
+                            <p>metres away</p>
+
+                        </div>
+
+                        <p id="range-status"
+                           class="alert alert-info"
+                           role="status">
+                            Enable GPS to check your range.
+                        </p>
+
+                        <button id="dip-button"
+                                class="dip-button"
+                                disabled>
+                            Test Dip
+                        </button>
+
+                        <p id="dip-message"
+                           role="status">
+                        </p>
+
+                    </section>
+
+                </aside>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <p>
+                Dip Radius | Radius Telematics UK Challenge
+            </p>
+
+            <p>
+                Developed for HackCamp Salford
+            </p>
+
+        </div>
+
+    </footer>
+
+    <script type="module"
+            src="src/controllers/map.js">
+    </script>
+
+</body>
+
+</html>
