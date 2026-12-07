@@ -7,15 +7,7 @@
 4. Open http://localhost:3000
 
 ## Logins (no passwords are kept on GitHub)
-On first run on your laptop the app creates `admin@example.com` and a demo player `user@example.com`
-with **random passwords**. They're printed in the terminal and saved in `db/local-logins.txt`
-(git-ignored). To choose them yourself, set `ADMIN_PASSWORD` / `DEMO_PLAYER_PASSWORD` before the first run.
-Older copies that still use the old public demo passwords get new random ones automatically on start
-(also written to `db/local-logins.txt`).
 
-There is no public sign-up. Admins create accounts with a temporary password; the person must set
-their own at `/account/password` on first log-in. After that, **only an admin can change a player's
-password** (Admin > Users). Admins can change their own from the header link.
 
 ## 4 teams x 3 players
 On the admin dashboard, **Create teams & players** makes Team Red, Blue, Green and Yellow with 3 players
@@ -72,32 +64,7 @@ Maps use Leaflet + OpenStreetMap (loaded from a CDN, no API key).
   walk the course and drop locations where they stand.
 - The admin's own position is only shown on the admin's screen; it is never stored.
 
-### Testing GPS on a real phone
-Browsers only give a page your location over **https** (or on `localhost`). Opening
-`http://<your-laptop-ip>:3000` on a phone will NOT work - the page will say location is blocked.
-Use an HTTPS tunnel to your laptop, or deploy the app to a host that gives you https (see below).
-Then on the phone: allow location when asked (if you denied it, re-enable it in the browser's site settings).
-GPS is most accurate outdoors; indoors it can be 20-50 m off.
 
-## Deploying (so it works on phones)
-Phones need **https** for GPS. Any Node host that gives you an https address works
-(e.g. Render, Railway, Fly.io, or a VPS behind Caddy/nginx).
-1. Push to GitHub (`player-logins.txt` and `db/dipping.db` are git-ignored, so they stay on your laptop).
-2. On the host: build command `npm install`, start command `npm start`, Node **22.13 or newer**
-   (`.node-version` asks for 24).
-3. Set these environment variables on the host:
-   - `NODE_ENV=production`
-   - `SESSION_SECRET` = any long random text (the app refuses to start without it)
-   - `ADMIN_EMAIL` and `ADMIN_PASSWORD` = the organiser login for the live site
-     (the app refuses to create a new database without them; the demo player is not created online)
-   - `DB_FILE` = a path on a **persistent disk**, e.g. `/var/data/dipping.db`. Without a disk,
-     free hosts wipe the database on every restart/deploy.
-4. Log in as the admin and press **Create teams & players** on the dashboard (print the logins),
-   or add people in Admin > Users.
-5. Open the https address on a phone and allow location.
-
-Logins are kept in the database (`sessions` table), so people stay logged in across restarts and deploys.
-Run one copy of the app (one instance), because SQLite is a single file.
 
 ### Railway, step by step (about $5/month on the Hobby plan)
 1. railway.com > sign in with GitHub > **New Project > Deploy from GitHub repo** > pick this repo.
