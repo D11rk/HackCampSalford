@@ -1,27 +1,37 @@
 # Dipping App
 
-## Setup
-1. Install Node.js (v22+, needed for the built-in `node:sqlite` database)
+## Setup (after cloning)
+1. Install Node.js (v22.13 or newer, needed for the built-in `node:sqlite` database)
 2. `npm install`
 3. `npm start`  (or `npm run dev` to auto-restart on changes)
 4. Open http://localhost:3000
+5. Open **`logins.txt`** in the project folder: it has every login for your copy.
 
 ## Logins (no passwords are kept on GitHub)
+The database and the passwords are **not** on GitHub. The first `npm start` on each laptop creates:
+- the organiser, `admin@example.com`, with a random password
+- 4 teams (Red, Blue, Green, Yellow) x 3 players, `red1@dipradius.test` ... `yellow3@dipradius.test`,
+  with temporary passwords (each player picks their own password at first log-in)
 
+and writes all of them to `logins.txt`, which is **git-ignored** (never uploaded).
+Everyone can change their own password any time with **Change password** in the header.
 
-## 4 teams x 3 players
-On the admin dashboard, **Create teams & players** makes Team Red, Blue, Green and Yellow with 3 players
-each and shows their temporary passwords **once** on a printable page (they're not stored in plain text).
-Works the same on the live site. From a terminal, `npm run seed:teams` does the same: it creates Team Red, Blue, Green and Yellow with 3 players each
-(`red1@dipradius.test` ... `yellow3@dipradius.test`) and random temporary passwords.
-The logins go into `player-logins.txt`, which is **git-ignored** - hand them out, then delete it.
-Running it again changes nothing; `npm run seed:teams -- --reset` issues new temporary passwords.
+**Start again with new people:** stop the website and run `npm run fresh-start`. It backs up the database
+(`db/dipping.db-backup-<date>`), deletes every user, team, dip, past match and report, keeps your locations,
+questions and homebases, creates a new admin + 12 players, and writes the new logins to `logins.txt`.
+
+## 4 teams x 3 players on the live site
+Online only the organiser is created (from `ADMIN_EMAIL` / `ADMIN_PASSWORD`). On the admin dashboard,
+**Create teams & players** makes the 4 teams x 3 players and shows their temporary passwords **once** on a printable page.
+From a terminal, `npm run seed:teams` does the same and adds the logins to `logins.txt`;
+`npm run seed:teams -- --reset` issues new temporary passwords.
 
 ## Pages
 **Admin** (`/admin/...`, admins only)
 - Dashboard - stats, challenge timer (start/stop), latest dips, live map, "Reset match" (saves the
   live results as a past match, then resets progress and the timer; teams/locations/questions are kept)
-- Users - add players/admins, assign teams, reset passwords (temporary, must be changed), delete
+- Users - add players/admins, assign teams, reset passwords (temporary, must be changed), delete.
+  Everyone can change their own password any time at `/account/password` (header link)
 - Teams - create teams, edit a team (members, homebase, finish point), reset progress.
   **Details** opens the team's progress page: time taken, dips completed, every question with the
   answer given, the correct answer and right/wrong (admin only)
@@ -98,7 +108,8 @@ Maps use Leaflet + OpenStreetMap (loaded from a CDN, no API key).
 - `public/css/style.css` - red/white theme variables at the top
 
 ## Resetting the database
-Stop the server, delete `db/dipping.db`, start again (it reseeds).
+Stop the server and run `npm run fresh-start` for new people (keeps locations), or delete `db/dipping.db`
+and start again for a completely new database with sample locations.
 The DB file is git-ignored, so each teammate has their own local copy.
 New columns/tables are added automatically to an existing DB on start, so you don't have to reset it.
 `npm test` uses a throwaway database and never touches `db/dipping.db`.

@@ -170,3 +170,10 @@ CREATE TABLE IF NOT EXISTS match_dips (
   submitted_lng REAL,
   FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE
 );
+
+-- Login sessions (lib/session-store.js), so people stay logged in across restarts
+CREATE TABLE IF NOT EXISTS sessions (
+  sid TEXT PRIMARY KEY,
+  sess TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);

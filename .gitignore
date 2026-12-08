@@ -1,8 +1,10 @@
 node_modules/
+.env
+
+# The database and its backups stay on each person's laptop (made automatically on first start)
 db/dipping.db
 db/dipping.db-*
-.env
-# Temporary player passwords made by "npm run seed:teams" - never upload these
-player-logins.txt
-# Logins the app or scripts generate (temporary passwords) - never upload these
+
+# Passwords - never upload these. logins.txt is made on first start and by "npm run fresh-start"
+logins.txt
 *logins.txt

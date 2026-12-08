@@ -57,6 +57,7 @@
           </div>
         <% } else { %>
           <span class="badge user"><%= user.username %></span>
+          <a class="small account-link <%= on('/account/password') %>" href="/account/password">Change password</a>
           <form action="/logout" method="POST"><button type="submit" class="btn btn-sm btn-ghost">Log out</button></form>
         <% } %>
       <% } else { %>

@@ -17,7 +17,7 @@ const PLAYER_PW = 'Ply' + require('node:crypto').randomBytes(8).toString('hex');
 
 before(async () => {
   server = spawn('node', ['server.js'], {
-    env: { ...process.env, PORT: '3100', DB_FILE: path.join(tmpDir, 'test.db'), ADMIN_PASSWORD: ADMIN_PW, DEMO_PLAYER_PASSWORD: PLAYER_PW },
+    env: { ...process.env, PORT: '3100', DB_FILE: path.join(tmpDir, 'test.db'), ADMIN_PASSWORD: ADMIN_PW, DEMO_PLAYER_PASSWORD: PLAYER_PW, SKIP_TEAM_SEED: '1' },
     stdio: 'inherit'
   });
   for (let i = 0; i < 40; i++) {
@@ -262,13 +262,16 @@ test('a player without a team can choose one', async () => {
   });
   assert.strictEqual(changed.status, 302);
   assert.strictEqual((await fetch(base + '/login', form('email=newbie%40example.com&password=Password1'))).status, 401);
-  // After that, only an admin can change a player's password
-  const again = await fetch(base + '/account/password', { headers: { cookie }, redirect: 'manual' });
-  assert.strictEqual(again.headers.get('location'), '/user/dashboard');
-  const sneaky = await fetch(base + '/account/password', {
-    ...form('current=' + NEWBIE_PW + '&password=Another123&confirm=Another123'), headers: { ...form('').headers, cookie }
+  // After that, players can still change their own password whenever they like
+  assert.strictEqual((await fetch(base + '/account/password', { headers: { cookie } })).status, 200);
+  const changeTo = (from, to) => fetch(base + '/account/password', {
+    ...form('current=' + from + '&password=' + to + '&confirm=' + to), headers: { ...form('').headers, cookie }
   });
-  assert.strictEqual(sneaky.status, 403);
+  const again = await changeTo(NEWBIE_PW, 'Another123');
+  assert.match(await again.text(), /Your password has been changed/);
+  assert.strictEqual((await fetch(base + '/login', form('email=newbie%40example.com&password=Another123'))).status, 302);
+  assert.strictEqual((await changeTo('wrong-one', 'Third4567')).status, 400); // must know the current one
+  await changeTo('Another123', NEWBIE_PW); // back to the password the later tests use
   const adminCookie = await login('admin@example.com', ADMIN_PW);
   assert.strictEqual((await fetch(base + '/account/password', { headers: { cookie: adminCookie } })).status, 200);
 
@@ -340,6 +343,30 @@ test('when the challenge ends, results are saved as a past match and progress re
   assert.match(csv, /THAMES/);
 });
 
+test('a fresh clone gets an admin and 4 teams x 3 players, and fresh-start makes new ones', () => {
+  const { execFileSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(tmpDir, 'clone-'));
+  const env = { ...process.env, DB_FILE: path.join(dir, 'dipping.db'), LOGINS_FILE: path.join(dir, 'logins.txt') };
+  delete env.ADMIN_PASSWORD; delete env.DEMO_PLAYER_PASSWORD; delete env.SKIP_TEAM_SEED; delete env.NODE_ENV;
+  const firstStart = "require('./db/database'); require('./lib/setup').ensurePeople()";
+  execFileSync('node', ['-e', firstStart], { env, encoding: 'utf8' });
+  const first = fs.readFileSync(env.LOGINS_FILE, 'utf8');
+  assert.strictEqual((first.match(/password: /g) || []).length, 13); // admin + 12 players
+  for (const t of ['Team Red', 'Team Blue', 'Team Green', 'Team Yellow']) assert.match(first, new RegExp(t));
+  assert.match(first, /admin@example\.com/);
+
+  const out = execFileSync('node', ['scripts/fresh-start.js'], { env, encoding: 'utf8' });
+  assert.match(out, /Backup saved/);
+  assert.ok(fs.readdirSync(dir).some((f) => f.startsWith('dipping.db-backup-')));
+  const second = fs.readFileSync(env.LOGINS_FILE, 'utf8');
+  assert.strictEqual((second.match(/password: /g) || []).length, 13);
+  const pw = (txt) => txt.match(/admin@example\.com\s+password: (\S+)/)[1];
+  assert.notStrictEqual(pw(first), pw(second), 'the admin gets a new password');
+  // Locations and questions are kept
+  const count = execFileSync('node', ['-e', "const db=require('./db/database');console.log(db.prepare('SELECT COUNT(*) c FROM dip_locations').get().c, db.prepare('SELECT COUNT(*) c FROM users').get().c)"], { env, encoding: 'utf8' }).trim();
+  assert.strictEqual(count, '6 13');
+});
+
 // A page can return 200 while its <script> is broken (map, pop-ups and timer all stop working).
 // Parse every inline script on every page to catch that.
 test('inline scripts on every page are valid JavaScript', async () => {
@@ -364,7 +391,7 @@ test('seed:teams makes 4 teams of 3 players with temporary passwords, kept out o
   const out = execFileSync('node', ['scripts/seed-teams.js'], { env, encoding: 'utf8' });
   assert.match(out, /12 player logins written/);
   assert.match(fs.readFileSync(file, 'utf8'), /yellow3@dipradius.test/);
-  assert.match(fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8'), /^player-logins.txt$/m);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8'), /^logins.txt$/m);
   // Running it again changes nothing
   assert.match(execFileSync('node', ['scripts/seed-teams.js'], { env, encoding: 'utf8' }), /already exist/);
 });

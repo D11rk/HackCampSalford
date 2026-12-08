@@ -8,7 +8,7 @@
       To print fresh logins, go back and tick &ldquo;Also give existing players new temporary passwords&rdquo;.</p>
   <% } else { %>
     <p class="alert"><b>These passwords are shown only once.</b> Print or copy them now. They are not saved anywhere in plain text, so if you leave this page you'll have to issue new ones.</p>
-    <p class="muted">Each player logs in with their email and temporary password, then chooses their own password. After that, only an admin can change it.
+    <p class="muted">Each player logs in with their email and temporary password, then chooses their own password. They can change it again any time from the header.
       <% if (skipped) { %><%= skipped %> player<%= skipped === 1 ? '' : 's' %> already existed and kept their password<%= skipped === 1 ? '' : 's' %>.<% } %>
       <% if (!homebase) { %>No homebase exists yet, so set each team's homebase in Teams.<% } else { %>New teams start and finish at <b><%= homebase.name %></b>; change it in Teams.<% } %></p>
 

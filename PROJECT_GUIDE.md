@@ -38,7 +38,7 @@ The team with the most points wins. Only the organiser sees points and rankings;
 | Page | What you do there |
 |---|---|
 | **Dashboard** | See the totals, start or stop the timer, watch everyone on a live map, and **Reset match** for a new game |
-| **Users** | Add players and organisers with a temporary password (they must change it when they first log in), and reset passwords. After a player's first log-in, only the organiser can change their password. |
+| **Users** | Add players and organisers with a temporary password (they must change it when they first log in), and reset passwords. Players can change their own password any time; if someone forgets it, the organiser can set a new temporary one. |
 | **Teams** | Create teams and add people to them. **Details** shows a team's progress: how long they took, how many dips, and every question with their answer and whether it was right. When a challenge ends, progress goes back to 0 (the results are saved, see below). |
 | **Locations** | Add the places players must visit by clicking the map, or by standing there and pressing "Use my current location". You can add the question in the same form. The map stays where you left it. |
 | **Questions** | Create a question for a location (one per location). Choose from the types below. |
@@ -72,7 +72,7 @@ The team with the most points wins. Only the organiser sees points and rankings;
 - Walk into a location's circle and the **puzzle pops up** by itself.
 - See **how many locations are done** and the **time left**.
 - Get a **"head back to Home Base"** reminder after the last location, then **Complete the event** there.
-- **Choose their own password** once, the first time they log in. After that, only the organiser can change it.
+- **Choose their own password** the first time they log in, and **change it any time** with the "Change password" link at the top.
 
 ---
 
@@ -128,10 +128,13 @@ Think of the website like a restaurant:
 3. Type `npm install` and press Enter. You only need to do this once.
 4. Type `npm start` and press Enter.
 5. Open **http://localhost:3000** in your browser.
+6. Open the file **`logins.txt`** in the project folder. It has every login for your copy.
 
-**Ready-made teams:** on the admin dashboard, press **Create teams & players**, or type `npm run seed:teams`, to create **4 teams (Red, Blue, Green, Yellow) with 3 players each**. The button shows their temporary passwords once, on a page you can print. The command saves them in `player-logins.txt` instead. That file is never uploaded to GitHub. Hand the logins out, then delete it.
+**Logins:** no passwords are on GitHub. The first time you start the website on your laptop, it creates the organiser (`admin@example.com`) and **4 teams (Red, Blue, Green, Yellow) with 3 players each**, all with random passwords, and saves them in `logins.txt`. That file is never uploaded to GitHub, so each teammate's laptop gets its own logins. Players choose their own password the first time they log in, and anyone can change theirs later with **Change password** in the header.
 
-**Test logins:** no passwords are written on GitHub any more. The first time you start the website, it makes a random password for `admin@example.com` (organiser) and `user@example.com` (test player). It shows them in the terminal and saves them in `db/local-logins.txt` on your laptop only. Each teammate's laptop gets its own.
+**Start again:** stop the website and type `npm run fresh-start`. It saves a backup, removes every user, team, dip and past match, keeps the locations and questions, and makes brand-new logins in `logins.txt`.
+
+**On the live site:** only the organiser is created. On the admin dashboard, press **Create teams & players** to make the 4 teams; their temporary passwords are shown once, on a page you can print.
 
 ---
 

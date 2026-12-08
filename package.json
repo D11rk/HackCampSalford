@@ -7,7 +7,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test test/smoke.test.js",
-    "seed:teams": "node scripts/seed-teams.js"
+    "seed:teams": "node scripts/seed-teams.js",
+    "fresh-start": "node scripts/fresh-start.js"
   },
   "engines": {
     "node": ">=22.13"

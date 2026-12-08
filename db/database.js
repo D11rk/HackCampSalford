@@ -1,22 +1,12 @@
 const { DatabaseSync } = require('node:sqlite');
 const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
 const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'dipping.db');
 const db = new DatabaseSync(DB_FILE);
+const { randomPassword, writeLogins } = require('../lib/logins-file'); // logins.txt (git-ignored)
 
-// No passwords live in the code or on GitHub. When the app has to make one up, it goes into
-// local-logins.txt next to the database (git-ignored), and is shown in the terminal.
-const LOGINS_FILE = path.join(path.dirname(DB_FILE), 'local-logins.txt');
-const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const randomPassword = () => Array.from(crypto.randomBytes(12), (b) => ALPHABET[b % ALPHABET.length]).join('');
-function saveLogins(title, rows) {
-  const lines = rows.map((r) => `  ${r.email}  password: ${r.password}`);
-  fs.appendFileSync(LOGINS_FILE, [`${title} (${new Date().toLocaleString('en-GB')})`, ...lines, '', ''].join('\n'));
-  console.log([`${title}:`, ...lines, `(saved in ${LOGINS_FILE})`].join('\n'));
-}
 db.exec('PRAGMA foreign_keys = ON');
 db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
 
@@ -39,36 +29,19 @@ db.exec(`UPDATE questions SET kind = CASE WHEN EXISTS (SELECT 1 FROM answers a W
 // Riddles are questions, not puzzles: the type always follows the answer style
 db.exec(`UPDATE questions SET type = CASE WHEN kind IN ('choice','text') THEN 'question' ELSE 'puzzle' END`);
 
-// Seed starter data the first time only
+// A brand-new database: the live site's organiser login must come from the host's settings
 const userCount = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
 if (userCount === 0 && process.env.NODE_ENV === 'production' && !process.env.ADMIN_PASSWORD) {
-  // The live site's organiser login must come from the host's settings
   console.error("First run online: set ADMIN_EMAIL and ADMIN_PASSWORD in the host's environment variables, then start again.");
   process.exit(1);
 }
-if (userCount === 0) {
-  const hb = db
-    .prepare('INSERT INTO homebases (name, latitude, longitude, description) VALUES (?,?,?,?)')
-    .run('Test Homebase', 51.5074, -0.1278, 'Sample homebase - replace with real data');
-  const team = db
-    .prepare('INSERT INTO teams (name, homebase_id, finish_id) VALUES (?,?,?)')
-    .run('Team Alpha', hb.lastInsertRowid, hb.lastInsertRowid);
 
-  const insertUser = db.prepare(
-    'INSERT INTO users (username, email, password_hash, role, team_id) VALUES (?,?,?,?,?)'
-  );
-  // Admin login: ADMIN_EMAIL / ADMIN_PASSWORD from the environment (required online).
-  // On a laptop without them, a random password is made. The demo player is only made on a laptop.
-  const made = [];
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@example.com').trim().toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD || randomPassword();
-  if (!process.env.ADMIN_PASSWORD) made.push({ email: adminEmail, password: adminPassword });
-  insertUser.run('admin', adminEmail, bcrypt.hashSync(adminPassword, 10), 'admin', null);
-  if (process.env.NODE_ENV !== 'production') {
-    const playerPassword = process.env.DEMO_PLAYER_PASSWORD || randomPassword();
-    if (!process.env.DEMO_PLAYER_PASSWORD) made.push({ email: 'user@example.com', password: playerPassword });
-    insertUser.run('testuser', 'user@example.com', bcrypt.hashSync(playerPassword, 10), 'user', team.lastInsertRowid);
-  }
+// Sample content the first time only (an empty database). People (admin, teams, players)
+// are created by lib/setup.js when the website starts, or by "npm run fresh-start".
+const isEmpty = ['users', 'homebases', 'dip_locations'].every((t) => db.prepare(`SELECT COUNT(*) AS c FROM ${t}`).get().c === 0);
+if (isEmpty) {
+  db.prepare('INSERT INTO homebases (name, latitude, longitude, description) VALUES (?,?,?,?)')
+    .run('Test Homebase', 51.5074, -0.1278, 'Sample homebase - replace with real data');
 
   // Sample dip locations so the map isn't empty
   const loc = db.prepare('INSERT INTO dip_locations (name, latitude, longitude, radius_m) VALUES (?,?,?,?)');
@@ -99,8 +72,7 @@ if (userCount === 0) {
   const l6 = loc.run('Sample Location 6', 51.5090, -0.1220, 15).lastInsertRowid;
   q.run(l6, 'puzzle', 'code', 'Unlock the padlock: the code is the year the Great Fire of London happened.', '1666', 20);
 
-  console.log(`Database seeded. Admin login: ${adminEmail}`);
-  if (made.length) saveLogins('New logins for this database', made);
+  console.log('Database created with sample locations and questions.');
 }
 
 // Older copies of this project used demo passwords that were published on GitHub.
@@ -114,6 +86,6 @@ for (const u of db.prepare("SELECT id, email, password_hash FROM users WHERE ema
     retiredFixed.push({ email: u.email, password });
   }
 }
-if (retiredFixed.length) saveLogins('Old public demo passwords replaced', retiredFixed);
+if (retiredFixed.length) console.log(`Old public demo passwords replaced (see ${writeLogins('Old public demo passwords replaced', retiredFixed)})`);
 
 module.exports = db;

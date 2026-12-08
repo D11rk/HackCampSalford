@@ -8,7 +8,8 @@ if (production && !process.env.SESSION_SECRET) {
   console.error("SESSION_SECRET is not set. Add it in your host's environment variables (any long random text).");
   process.exit(1);
 }
-require('./db/database'); // creates tables + seeds on first run
+require('./db/database'); // creates tables + sample content on first run
+require('./lib/setup').ensurePeople(); // first run: admin + 4 teams x 3 players, logins in logins.txt
 const { safeJson } = require('./lib/helpers');
 
 const app = express();

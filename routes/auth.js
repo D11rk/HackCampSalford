@@ -43,7 +43,7 @@ router.post('/login', (req, res) => {
 // ---------- Set / change your own password ----------
 function passwordPage(req, res, extra = {}) {
   res.status(extra.error ? 400 : 200).render('account-password', {
-    title: 'Set your password',
+    title: req.session.mustChangePassword ? 'Set your password' : 'Change password',
     forced: !!req.session.mustChangePassword,
     error: null,
     success: null,
@@ -51,17 +51,12 @@ function passwordPage(req, res, extra = {}) {
   });
 }
 
-// Players set their own password ONCE (replacing the admin's temporary one).
-// After that only an admin can change it (Admin > Users > reset password). Admins can change their own any time.
-function canChangePassword(req, res, next) {
-  if (req.session.user.role === 'admin' || req.session.mustChangePassword) return next();
-  if (req.method === 'GET') return res.redirect('/user/dashboard');
-  res.status(403).render('403', { title: 'Forbidden' });
-}
+// Everyone who is logged in can change their own password at any time (they must know the
+// current one). At first log-in they must replace the admin's temporary password.
+// If someone forgets theirs, an admin can set a new temporary one (Admin > Users).
+router.get('/account/password', requireLogin, (req, res) => passwordPage(req, res));
 
-router.get('/account/password', requireLogin, canChangePassword, (req, res) => passwordPage(req, res));
-
-router.post('/account/password', requireLogin, canChangePassword, (req, res) => {
+router.post('/account/password', requireLogin, (req, res) => {
   const current = req.body.current || '';
   const next = req.body.password || '';
   const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.session.user.id);
@@ -71,7 +66,7 @@ router.post('/account/password', requireLogin, canChangePassword, (req, res) => 
   }
   if (next.length < 8) return passwordPage(req, res, { error: 'Your new password must be at least 8 characters.' });
   if (next !== req.body.confirm) return passwordPage(req, res, { error: "The two new passwords don't match." });
-  if (next === current) return passwordPage(req, res, { error: 'Choose a different password from the temporary one.' });
+  if (next === current) return passwordPage(req, res, { error: 'Choose a different password from your current one.' });
 
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?').run(
     bcrypt.hashSync(next, 10),
