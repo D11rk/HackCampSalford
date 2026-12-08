@@ -62,9 +62,9 @@
           <form action="/admin/event/reset" method="POST"><button class="btn btn-block btn-ghost">Reset timer</button></form>
         <% } %>
       <% } %>
-      <p class="hint">While no timer is set, teams can play freely. Once the timer ends, no more dips can be completed.</p>
+      <p class="hint">While no timer is set, teams can play freely. When the challenge ends, its results are saved as a past match and every team's progress resets to 0.</p>
       <form action="/admin/match/reset" method="POST" class="mt"
-            data-confirm="Start a new match? This clears ALL dips, finish times and the timer so every team can dip every location again. Teams, players, locations and puzzles are kept. Download any reports you need first.">
+            data-confirm="Start a new match? Every team's progress and the timer go back to 0 so they can dip every location again. The current results are saved as a past match (see Rankings, Dip log and Reports). Teams, players, locations and questions are kept.">
         <button class="btn btn-block btn-danger-ghost"<%= event.status === 'running' ? ' disabled title="Stop the challenge first"' : '' %>>Reset match (new game)</button>
       </form>
       <% if (event.status === 'running') { %><p class="hint">Stop the challenge before resetting the match.</p><% } %>

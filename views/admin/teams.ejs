@@ -23,6 +23,11 @@
 
     <div class="card">
       <h2>All teams (<%= teams.length %>)</h2>
+      <% if (event.status === 'ended') { %>
+        <p class="notice">The challenge has ended, so every team's progress has been reset to 0. Their results are saved as a past match: see <a href="/admin/rankings">Rankings</a> or a team's <b>Details</b>.</p>
+      <% } else if (pastMatches) { %>
+        <p class="hint" style="margin-top:0">Progress shows the live match. Results of earlier matches are in <a href="/admin/rankings">Rankings</a> (choose the match at the top).</p>
+      <% } %>
       <% if (!teams.length) { %>
         <p class="empty">No teams yet. Create one on the left.</p>
       <% } else { %>
@@ -39,7 +44,10 @@
                 <div class="bar" title="<%= t.dips %> of <%= t.totalLocations %> locations"><span style="width:<%= t.progress %>%"></span></div>
                 <span class="small muted"><%= t.dips %> / <%= t.totalLocations %> dips</span>
               </td>
-              <td class="actions-cell"><a class="btn btn-sm btn-ghost" href="/admin/teams/<%= t.id %>">Edit</a></td>
+              <td class="actions-cell">
+                <a class="btn btn-sm btn-ghost" href="/admin/teams/<%= t.id %>/progress">Details</a>
+                <a class="btn btn-sm btn-ghost" href="/admin/teams/<%= t.id %>">Edit</a>
+              </td>
             </tr>
           <% }) %>
           </tbody>

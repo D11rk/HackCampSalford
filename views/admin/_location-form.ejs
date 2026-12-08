@@ -21,7 +21,7 @@
 
   <% if (typeof withPuzzle !== 'undefined' && withPuzzle) { %>
     <div class="puzzle-box">
-      <label class="check puzzle-switch"><input type="checkbox" name="add_puzzle" value="1" data-puzzle-toggle <%= form.add_puzzle === '1' ? 'checked' : '' %>> <b>Add a puzzle to this location</b></label>
+      <label class="check puzzle-switch"><input type="checkbox" name="add_puzzle" value="1" data-puzzle-toggle <%= form.add_puzzle === '1' ? 'checked' : '' %>> <b>Add a question to this location</b></label>
       <p class="hint" style="margin-top:0">Leave this off for a plain dip (players just press Dip).</p>
       <%- include('_puzzle-fields', { form, kinds, limits, pid: 'lp' }) %>
     </div>

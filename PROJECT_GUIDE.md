@@ -9,7 +9,7 @@ This guide explains our website in plain English. You don't need to know how to 
 Dip Radius is a website for an outdoor team challenge.
 
 - The **organiser** (admin) uses a laptop to set up the challenge and watch it happen.
-- The **players** use their phones to walk to places on a map, check in there ("dip"), and solve small puzzles.
+- The **players** use their phones to walk to places on a map, check in there ("dip"), and answer a question.
 
 The team with the most points wins. Only the organiser sees points and rankings; players don't, and they aren't told whether an answer was right.
 
@@ -37,25 +37,27 @@ The team with the most points wins. Only the organiser sees points and rankings;
 
 | Page | What you do there |
 |---|---|
-| **Admin dashboard** | See the totals, start or stop the timer, watch everyone on a live map, and **Reset match** for a new game |
+| **Dashboard** | See the totals, start or stop the timer, watch everyone on a live map, and **Reset match** for a new game |
 | **Users** | Add players and organisers with a temporary password (they must change it when they first log in), and reset passwords. After a player's first log-in, only the organiser can change their password. |
-| **Teams** | Create teams and add people to them |
-| **Locations** | Add the places players must visit by clicking the map, or by standing there and pressing "Use my current location". You can add the puzzle in the same form. The map stays where you left it. |
-| **Puzzles** | Create a puzzle for a location (one per location). Choose from the 5 types below. |
+| **Teams** | Create teams and add people to them. **Details** shows a team's progress: how long they took, how many dips, and every question with their answer and whether it was right. When a challenge ends, progress goes back to 0 (the results are saved, see below). |
+| **Locations** | Add the places players must visit by clicking the map, or by standing there and pressing "Use my current location". You can add the question in the same form. The map stays where you left it. |
+| **Questions** | Create a question for a location (one per location). Choose from the types below. |
 | **Homebases** | Set where each team starts and finishes |
 | **Dip log** | See who dipped where and when, and whether they were alone |
-| **Rankings** | The leaderboard |
-| **Reports** | Download results as a spreadsheet (opens in Excel) |
+| **Rankings** | The leaderboard, for this match or any past one |
+| **Reports** | Download results as a spreadsheet (opens in Excel), for this match or any past one |
 
-**The 5 puzzle types** (all quick and easy):
+**Past matches:** when a challenge ends, the website saves that match's results and resets every team to 0, ready for the next game. To see old results, use the **Showing** box at the top of Rankings, Dip log, Reports or a team's Details.
+
+**Question and puzzle types** (riddles count as questions; puzzles are optional extras):
 
 | Type | What the player does |
 |---|---|
-| **Multiple choice** | Taps one answer. The organiser chooses how many answers there are (2 to 10). |
-| **Type the answer** | Types a word or number. Capital letters don't matter. |
-| **Word scramble** | Taps jumbled letters in the right order to spell a word |
-| **Put in order** | Moves items up and down until they're in the right order |
-| **Code lock** | Turns the number wheels of a padlock to the right code |
+| **Multiple choice** (question) | Taps one answer. The organiser chooses how many answers there are (2 to 10). |
+| **Type the answer** (question) | Types a word or number. Capital letters don't matter. Good for riddles. |
+| **Word scramble** (puzzle) | Taps jumbled letters in the right order to spell a word |
+| **Put in order** (puzzle) | Moves items up and down until they're in the right order |
+| **Code lock** (puzzle) | Turns the number wheels of a padlock to the right code |
 
 ---
 
@@ -99,7 +101,7 @@ Think of the website like a restaurant:
 **Extra tools:**
 - **GPS:** the phone's own location feature, built into every browser.
 - **Passwords** are stored scrambled, so nobody can read them. New accounts get a temporary password that must be changed at first log-in. (There is no sign-up page; the organiser creates every account.)
-- **Automatic tests:** 27 checks run every time we upload code to GitHub, to make sure nothing has broken.
+- **Automatic tests:** 28 checks run every time we upload code to GitHub, to make sure nothing has broken.
 
 ---
 
@@ -111,7 +113,8 @@ Think of the website like a restaurant:
 | `public/` | **Styling** (colours and layout) and the **map** code |
 | `routes/` | The **brain**: what happens when you click a button |
 | `lib/helpers.js` | The **game rules** (15 m, points and so on) live here, so they're easy to change |
-| `lib/puzzles.js` | The **5 puzzle types**: how they're saved, shown to players and checked |
+| `lib/puzzles.js` | The **question and puzzle types**: how they're saved, shown to players and checked |
+| `lib/matches.js` | **Past matches**: saving results when a challenge ends |
 | `db/` | The **database** (where everything is saved) |
 | `test/` | The **automatic checks** |
 | `README.md` | Setup instructions for developers |

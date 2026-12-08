@@ -77,7 +77,8 @@ async function login(email, password) {
 test('every admin page loads for an admin', async () => {
   const cookie = await login('admin@example.com', ADMIN_PW);
   for (const p of ['/admin/dashboard', '/admin/users', '/admin/teams', '/admin/teams/1', '/admin/locations', '/admin/dips',
-    '/admin/questions', '/admin/questions/new', '/admin/homebases', '/admin/rankings', '/admin/reports']) {
+    '/admin/questions', '/admin/questions/new', '/admin/homebases', '/admin/rankings', '/admin/reports',
+    '/admin/teams/1/progress']) {
     const res = await fetch(base + p, { headers: { cookie } });
     assert.strictEqual(res.status, 200, p);
   }
@@ -314,6 +315,31 @@ test('players cannot read everyone\'s live positions', async () => {
   assert.strictEqual(res.status, 403);
 });
 
+test('when the challenge ends, results are saved as a past match and progress resets', async () => {
+  const admin = await login('admin@example.com', ADMIN_PW);
+  const get = async (p) => (await fetch(base + p, { headers: { cookie: admin } })).text();
+  // The challenge was stopped in an earlier test, so Team Alpha's dips are now a past match
+  const teams = await get('/admin/teams');
+  assert.match(teams, /progress has been reset to 0/);
+  assert.doesNotMatch(teams, /[1-9]\d* \/ \d+ dips/);
+
+  // Rankings default to the past match just after it ends, and the details page shows the answers
+  const rankings = await get('/admin/rankings');
+  assert.match(rankings, /past match/);
+  assert.match(rankings, /Team Alpha/);
+  const matchId = rankings.match(/option value="(\d+)" selected/)[1];
+  const details = await get('/admin/teams/1/progress?match=' + matchId);
+  assert.match(details, /Sample Location 1/);
+  assert.match(details, /how many sides does a square have/);
+  assert.match(details, /Correct/);
+  assert.match(details, /Finished/);
+
+  // The live view is empty, and the past match can still be downloaded
+  assert.match(await get('/admin/teams/1/progress?match=live'), /No dips yet in the live match/);
+  const csv = await get('/admin/reports/answers?format=csv&match=' + matchId);
+  assert.match(csv, /THAMES/);
+});
+
 // A page can return 200 while its <script> is broken (map, pop-ups and timer all stop working).
 // Parse every inline script on every page to catch that.
 test('inline scripts on every page are valid JavaScript', async () => {
@@ -321,7 +347,7 @@ test('inline scripts on every page are valid JavaScript', async () => {
   const user = await login('newbie@example.com', NEWBIE_PW);
   const pages = [
     [null, '/'], [null, '/login'], [null, '/event-rules'], [user, '/user/dashboard'],
-    ...['/admin/dashboard', '/admin/users', '/admin/teams', '/admin/teams/1', '/admin/locations', '/admin/locations/1/edit',
+    ...['/admin/dashboard', '/admin/users', '/admin/teams', '/admin/teams/1', '/admin/teams/1/progress', '/admin/locations', '/admin/locations/1/edit',
       '/admin/questions', '/admin/questions/new', '/admin/homebases', '/admin/dips', '/admin/rankings', '/admin/reports'].map((p) => [admin, p])
   ];
   for (const [cookie, p] of pages) {

@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
 <div class="wrap page" style="max-width:760px">
-  <p class="eyebrow"><a href="/admin/questions">Puzzles</a> / <%= form.id ? 'Edit' : 'Add' %></p>
-  <h1><%= form.id ? 'Edit puzzle' : 'Add puzzle' %></h1>
+  <p class="eyebrow"><a href="/admin/questions">Questions</a> / <%= form.id ? 'Edit' : 'Add' %></p>
+  <h1><%= form.id ? 'Edit question' : 'Add question' %></h1>
   <% if (error) { %><p class="alert"><%= error %></p><% } %>
 
   <% if (!locations.length) { %>
@@ -14,7 +14,7 @@
       <option value="">Choose a location&hellip;</option>
       <% locations.forEach(l => {
            const taken = l.puzzle_id && String(l.puzzle_id) !== String(form.id); %>
-        <option value="<%= l.id %>" <%= String(form.dip_location_id) === String(l.id) ? 'selected' : '' %> <%= taken ? 'disabled' : '' %>><%= l.name %><%= taken ? ' (already has a puzzle)' : '' %></option>
+        <option value="<%= l.id %>" <%= String(form.dip_location_id) === String(l.id) ? 'selected' : '' %> <%= taken ? 'disabled' : '' %>><%= l.name %><%= taken ? ' (already has a question)' : '' %></option>
       <% }) %>
     </select>
 
@@ -22,7 +22,7 @@
 
     <div class="btn-row mt-lg">
       <a class="btn btn-ghost" href="<%= form.back || '/admin/questions' %>">Cancel</a>
-      <button class="btn"><%= form.id ? 'Save puzzle' : 'Add puzzle' %></button>
+      <button class="btn"><%= form.id ? 'Save question' : 'Add question' %></button>
     </div>
   </form>
   <% } %>

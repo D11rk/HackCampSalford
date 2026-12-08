@@ -24,7 +24,7 @@
     <% } else { %>
     <div class="scroll">
       <table>
-        <thead><tr><th>#</th><th>Location</th><th>Coordinates</th><th>Radius</th><th>Puzzle</th><th>Dips</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Location</th><th>Coordinates</th><th>Radius</th><th>Question</th><th>Dips</th><th>Status</th><th></th></tr></thead>
         <tbody>
         <% locations.forEach((l, i) => { %>
           <tr>
@@ -38,7 +38,7 @@
                 <a class="small" href="/admin/questions/<%= l.puzzle_id %>/edit">Edit</a>
               <% } else { %>
                 <span class="pill">Plain dip</span>
-                <button type="button" class="link-btn small" data-add-puzzle="<%= l.id %>">+ Add puzzle</button>
+                <button type="button" class="link-btn small" data-add-puzzle="<%= l.id %>">+ Add question</button>
               <% } %>
             </td>
             <td><%= l.dips %></td>

@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+<div class="wrap page">
+  <p class="eyebrow"><a href="/admin/teams">Teams</a> / Progress</p>
+  <div class="page-head">
+    <h1><%= name %></h1>
+    <div class="btn-row">
+      <% if (exists) { %><a class="btn btn-sm btn-ghost" href="/admin/teams/<%= teamId %>">Edit team</a><% } %>
+      <a class="btn btn-sm btn-dark" href="/admin/reports/answers?format=csv&<%= matchQuery %>">Download answers (CSV)</a>
+    </div>
+  </div>
+  <%- include('_match-picker', { matches, match, action: '/admin/teams/' + teamId + '/progress' }) %>
+
+  <div class="cards">
+    <div class="card stat">
+      <span class="label">Time taken</span>
+      <strong class="stat-sm">
+        <% if (summary.timeTaken) { %><%= summary.timeTaken %>
+        <% } else if (summary.timeSoFar) { %><%= summary.timeSoFar %> <span class="small muted">so far</span>
+        <% } else { %>&mdash;<% } %>
+      </strong>
+      <span class="small muted">
+        <% if (summary.finishedAt) { %>Finished <%= summary.finishedAt %><% } else { %>Not finished<% } %>
+        <% if (summary.fromFirstDip && (summary.timeTaken || summary.timeSoFar)) { %> &middot; timed from their first dip (no challenge timer)<% } %>
+      </span>
+    </div>
+    <div class="card stat"><span class="label">Dips completed</span><strong><%= summary.done %> of <%= summary.total %></strong>
+      <div class="bar"><span style="width:<%= summary.total ? Math.min(100, Math.round(summary.done / summary.total * 100)) : 0 %>%"></span></div></div>
+    <div class="card stat"><span class="label">Questions right</span><strong><%= summary.correct %> of <%= summary.questions %></strong></div>
+    <div class="card stat"><span class="label">Score</span><strong><%= summary.score %></strong>
+      <% if (summary.solo) { %><span class="pill amber"><%= summary.solo %> solo dip<%= summary.solo === 1 ? '' : 's' %></span><% } %></div>
+  </div>
+
+  <div class="card bordered mt">
+    <h2>Dips, questions and answers (<%= dips.length %>)</h2>
+    <% if (!dips.length) { %>
+      <p class="empty">No dips<%= match ? ' in this match' : ' yet in the live match' %>.</p>
+    <% } else { %>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>#</th><th>Location</th><th>Time (UTC)</th><th>By</th><th>Question</th><th>Their answer</th><th>Correct answer</th><th>Result</th><th>Present</th><th>Points</th></tr></thead>
+        <tbody>
+        <% dips.forEach((d, i) => { %>
+          <tr>
+            <td class="muted"><%= i + 1 %></td>
+            <td><b><%= d.location %></b></td>
+            <td class="small"><%= d.completed_at %></td>
+            <td><%= d.username || '—' %></td>
+            <td class="small"><%= d.question_text || (d.answer_given === null ? 'Plain dip (no question)' : '—') %></td>
+            <td><%= d.answer_given === null ? '—' : d.answer_given %></td>
+            <td class="small"><%= d.answer_given === null ? '—' : (d.correct_answer || '—') %></td>
+            <td><%- include('_dip-result', { d }) %></td>
+            <td><%= d.members_present %><% if (d.members_present < expected) { %> <span class="pill amber">Solo</span><% } %></td>
+            <td><b><%= d.points_awarded %></b></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+    <p class="hint">Only admins can see this page. Players are never told whether an answer was right.</p>
+  </div>
+</div>
+<%- include('../partials/footer') %>

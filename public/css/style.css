@@ -318,3 +318,10 @@ dialog.modal.modal-wide .modal-body { max-height:75vh; overflow:auto; }
   .account-menu a:hover, .account-menu a.active { background:none; }
   .account-menu form .btn { width:auto; }
 }
+.kind-card .kind-group { display:block; font-style:normal; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--red); }
+.card.tool .pill { margin-bottom:.4rem; }
+
+/* ---------- Match picker (live / past matches) ---------- */
+.match-picker { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin:0 0 1rem; }
+.match-picker label { margin:0; }
+.match-picker select { width:auto; min-width:260px; }

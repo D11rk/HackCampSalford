@@ -2,7 +2,8 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, toId, toNum, validLat, validLng, logActivity, teamResults } = require('../lib/helpers');
+const { RULES, toId, toNum, validLat, validLng, logActivity, teamResults, getEvent } = require('../lib/helpers');
+const { listMatches, pickMatch, matchDips } = require('../lib/matches');
 const { KINDS, LIMITS, readPuzzle, savePuzzle, formFromPuzzle } = require('../lib/puzzles');
 
 const router = express.Router();
@@ -22,8 +23,11 @@ const locationList = () =>
    TEAMS
    ===================================================================== */
 function teamsPage(res, extra = {}) {
+  const event = getEvent(); // if the challenge just ended, this saves the match and resets progress
   res.status(extra.error ? 400 : 200).render('admin/teams', {
     title: 'Teams',
+    event,
+    pastMatches: listMatches().length,
     teams: teamResults().sort((a, b) => a.name.localeCompare(b.name)),
     homebases: homebaseList(),
     error: null,
@@ -81,6 +85,62 @@ function teamEditPage(res, id, extra = {}) {
 }
 
 router.get('/admin/teams/:id', (req, res) => teamEditPage(res, toId(req.params.id)));
+
+// ---------- Team progress details (admin only) ----------
+// Time taken, dips completed, and every question with the answer given and whether it was right.
+// ?match=live or ?match=<past match id>
+// SQLite times ("2026-12-07 10:59:04") are UTC without a zone; ISO times already have one
+const toTime = (s) => (s ? Date.parse(/[zZ]$|[+-]\d\d:\d\d$/.test(s) ? s : s.replace(' ', 'T') + 'Z') : NaN);
+function duration(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  const m = Math.round(ms / 60000);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+router.get('/admin/teams/:id/progress', (req, res) => {
+  const id = toId(req.params.id);
+  const match = pickMatch(req.query);
+  const live = db.prepare('SELECT * FROM teams WHERE id = ?').get(id);
+  const past = match ? db.prepare('SELECT * FROM match_teams WHERE match_id = ? AND team_id = ?').get(match.id, id) : null;
+  if (!live && !past) return res.status(404).render('404', { title: 'Not found' });
+
+  const name = past ? past.team_name : live.name;
+  const finishedAt = match ? (past ? past.finished_at : null) : live.finished_at;
+  const total = match ? match.total_locations : db.prepare('SELECT COUNT(*) AS c FROM dip_locations WHERE is_active = 1').get().c;
+  const dips = matchDips(match, { teamId: id });
+  const event = getEvent();
+  const startedAt = match ? match.started_at : event.start;
+
+  // Time taken: from the challenge start (or their first dip, if no timer was used) to finishing
+  const from = toTime(startedAt) || toTime(dips.length ? dips[0].completed_at : null);
+  const lastDip = dips.length ? dips[dips.length - 1].completed_at : null;
+  const summary = {
+    total,
+    done: dips.length,
+    questions: dips.filter((d) => d.answer_given !== null).length,
+    correct: dips.filter((d) => d.answered_correctly).length,
+    solo: dips.filter((d) => d.members_present < RULES.expectedMembersPresent).length,
+    score: dips.reduce((s, d) => s + d.points_awarded, 0),
+    startedAt,
+    finishedAt,
+    timeTaken: finishedAt ? duration(toTime(finishedAt) - from) : null,
+    timeSoFar: !finishedAt && lastDip ? duration(toTime(lastDip) - from) : null,
+    fromFirstDip: !startedAt
+  };
+
+  res.render('admin/team-progress', {
+    title: `${name} progress`,
+    teamId: id,
+    name,
+    exists: !!live,
+    summary,
+    dips,
+    expected: RULES.expectedMembersPresent,
+    match,
+    matches: listMatches(),
+    matchQuery: match ? `match=${match.id}` : 'match=live'
+  });
+});
 
 router.post('/admin/teams/:id', (req, res) => {
   const id = toId(req.params.id);
@@ -273,22 +333,19 @@ router.get('/admin/questions', (req, res) => {
   const questions = db
     .prepare(
       `SELECT q.*, l.name AS location,
-              (SELECT COUNT(*) FROM answers a WHERE a.question_id = q.id) AS options
+              (SELECT COUNT(*) FROM answers a WHERE a.question_id = q.id) AS options,
+              (SELECT GROUP_CONCAT(answer_text, ' > ') FROM (SELECT answer_text FROM answers a WHERE a.question_id = q.id ORDER BY a.id)) AS items
        FROM questions q JOIN dip_locations l ON l.id = q.dip_location_id
        ORDER BY l.id, q.id`
     )
     .all();
-  const uncovered = db
-    .prepare('SELECT name FROM dip_locations l WHERE NOT EXISTS (SELECT 1 FROM questions q WHERE q.dip_location_id = l.id)')
-    .all();
   res.render('admin/questions', {
-    title: 'Puzzles',
+    title: 'Questions',
     questions,
-    uncovered,
     locations: locationList(),
     kinds: KINDS,
     limits: LIMITS,
-    success: req.query.saved ? 'Puzzle saved.' : req.query.deleted ? 'Puzzle deleted.' : null
+    success: req.query.saved ? 'Question saved.' : req.query.deleted ? 'Question deleted.' : null
   });
 });
 

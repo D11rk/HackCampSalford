@@ -36,6 +36,8 @@ addColumn('questions', 'kind', 'TEXT');
 // Puzzles made before puzzle types existed: options = multiple choice, otherwise typed answer
 db.exec(`UPDATE questions SET kind = CASE WHEN EXISTS (SELECT 1 FROM answers a WHERE a.question_id = questions.id)
           THEN 'choice' ELSE 'text' END WHERE kind IS NULL`);
+// Riddles are questions, not puzzles: the type always follows the answer style
+db.exec(`UPDATE questions SET type = CASE WHEN kind IN ('choice','text') THEN 'question' ELSE 'puzzle' END`);
 
 // Seed starter data the first time only
 const userCount = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
@@ -80,7 +82,7 @@ if (userCount === 0) {
   [['3', 0], ['4', 1], ['5', 0], ['6', 0]].forEach(([t, c]) => a.run(q1, t, c));
 
   const l2 = loc.run('Sample Location 2', 51.5101, -0.1340, 15).lastInsertRowid;
-  const q2 = q.run(l2, 'question', 'choice', 'Sample puzzle - what has keys but cannot open locks?', 'Piano', 20).lastInsertRowid;
+  const q2 = q.run(l2, 'question', 'choice', 'Sample riddle - what has keys but cannot open locks?', 'Piano', 20).lastInsertRowid;
   [['Piano', 1], ['Map', 0], ['Keyboard warrior', 0], ['Castle', 0]].forEach(([t, c]) => a.run(q2, t, c));
 
   // A plain dip location (no puzzle - players just press Dip)

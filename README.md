@@ -19,18 +19,26 @@ Running it again changes nothing; `npm run seed:teams -- --reset` issues new tem
 
 ## Pages
 **Admin** (`/admin/...`, admins only)
-- Dashboard - stats, challenge timer (start/stop), latest dips, live map, "Reset match" (clears all
-  dips, finish times and the timer so every team can play again; teams/locations/puzzles are kept)
+- Dashboard - stats, challenge timer (start/stop), latest dips, live map, "Reset match" (saves the
+  live results as a past match, then resets progress and the timer; teams/locations/questions are kept)
 - Users - add players/admins, assign teams, reset passwords (temporary, must be changed), delete
-- Teams - create teams, edit a team (members, homebase, finish point), reset progress
+- Teams - create teams, edit a team (members, homebase, finish point), reset progress.
+  **Details** opens the team's progress page: time taken, dips completed, every question with the
+  answer given, the correct answer and right/wrong (admin only)
 - Locations - add dip locations by clicking the map, set check-in radius, activate/deactivate,
   optionally add the puzzle in the same form; the map keeps its view after saving
-- Puzzles - one per location, 5 types (`lib/puzzles.js`): multiple choice (2-10 options),
-  typed answer, word scramble, put in order, code lock. "Add puzzle" opens a pop-up form
+- Questions - one per location. Questions (riddles included): multiple choice (2-10 options) or
+  typed answer. Optional hands-on puzzles: word scramble, put in order, code lock (`lib/puzzles.js`).
+  "Add question" opens a pop-up form
 - Homebases - create homebases/finish points and assign them to teams (or to every team)
 - Dip log - every dip: when, who, where, result, team members present, solo flag
-- Rankings - live leaderboard (with solo dip count)
-- Reports - download dip log, team results, puzzle answers, activity log (CSV or JSON)
+- Rankings - leaderboard (with solo dip count) for the live match or any past match
+- Reports - download dip log, team results, answers, activity log (CSV or JSON), per match
+
+**Matches:** when a challenge ends (timer runs out or Stop is pressed) its results are copied into
+`matches` / `match_teams` / `match_dips` (`lib/matches.js`) and the live dips are cleared, so
+every team's progress goes back to 0. Rankings, Dip log, Reports and team Details have a
+"Showing" picker for past matches; just after a challenge ends they show the latest past match.
 
 **Player** (`/user/dashboard`)
 - First visit: choose which team you're competing with (can switch until the challenge timer starts)

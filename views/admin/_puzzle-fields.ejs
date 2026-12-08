@@ -11,12 +11,12 @@
   const orderCount = Math.max(limits.orderMin, lastFilled('order', limits.orderMax) + 1);
 %>
 <div class="puzzle-fields" data-puzzle data-choice-max="<%= limits.choiceMax %>" data-order-min="<%= limits.orderMin %>" data-order-max="<%= limits.orderMax %>">
-  <label>Puzzle type</label>
+  <label>Type <span class="muted">(questions are asked; puzzles are optional hands-on extras)</span></label>
   <div class="kind-picker">
     <% Object.entries(kinds).forEach(([k, meta]) => { %>
       <label class="kind-card">
         <input type="radio" name="kind" value="<%= k %>" <%= k === kind ? 'checked' : '' %>>
-        <span><b><%= meta.label %></b><small><%= meta.hint %></small></span>
+        <span><em class="kind-group"><%= meta.group %></em><b><%= meta.label %></b><small><%= meta.hint %></small></span>
       </label>
     <% }) %>
   </div>

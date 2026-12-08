@@ -128,3 +128,45 @@ CREATE TABLE IF NOT EXISTS live_locations (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- ---------- Past matches ----------
+-- When a challenge ends, its results are copied here (a snapshot that won't change
+-- even if teams or locations are edited later) and the live dips are cleared, so
+-- every team's progress starts at 0 for the next match.
+CREATE TABLE IF NOT EXISTS matches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  started_at TEXT,
+  ended_at TEXT NOT NULL,
+  total_locations INTEGER NOT NULL DEFAULT 0,
+  archived_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS match_teams (
+  match_id INTEGER NOT NULL,
+  team_id INTEGER,
+  team_name TEXT NOT NULL,
+  homebase TEXT,
+  finish TEXT,
+  members INTEGER NOT NULL DEFAULT 0,
+  finished_at TEXT,
+  FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS match_dips (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  match_id INTEGER NOT NULL,
+  team_id INTEGER,
+  team_name TEXT NOT NULL,
+  location_name TEXT NOT NULL,
+  username TEXT,
+  completed_at TEXT NOT NULL,
+  question_text TEXT,
+  answer_given TEXT,
+  correct_answer TEXT,
+  answered_correctly INTEGER NOT NULL DEFAULT 0,
+  points_awarded INTEGER NOT NULL DEFAULT 0,
+  members_present INTEGER NOT NULL DEFAULT 1,
+  submitted_lat REAL,
+  submitted_lng REAL,
+  FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE
+);

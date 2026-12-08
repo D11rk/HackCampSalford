@@ -26,7 +26,9 @@ router.get('/admin/dashboard', requireRole('admin'), (req, res) => {
     event,
     rules: RULES,
     mapData: { locations, homebases, live: event.status === 'running' },
-    notice: req.query.new_match ? 'New match ready: all dips are cleared and every team can dip every location again.' : null,
+    notice: req.query.new_match
+      ? 'New match ready: every team can dip every location again. The last match is saved under Rankings, Dip log and Reports.'
+      : null,
     recent
   });
 });
@@ -58,7 +60,7 @@ router.post('/admin/event/reset', requireRole('admin'), (req, res) => {
 router.post('/admin/match/reset', requireRole('admin'), (req, res) => {
   if (getEvent().status === 'running') return res.redirect('/admin/dashboard'); // stop the challenge first
   const cleared = resetMatch();
-  logActivity(req.session.user, `Started a new match (cleared ${cleared} dips)`);
+  logActivity(req.session.user, `Started a new match (${cleared} dips saved as a past match)`);
   res.redirect('/admin/dashboard?new_match=1');
 });
 

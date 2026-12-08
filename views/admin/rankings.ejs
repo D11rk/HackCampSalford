@@ -4,11 +4,12 @@
   <div class="page-head">
     <h1>Team rankings</h1>
     <div class="btn-row">
-      <a class="btn btn-sm btn-ghost" href="/admin/rankings">Refresh</a>
-      <a class="btn btn-sm btn-dark" href="/admin/reports/results?format=csv">Download CSV</a>
+      <a class="btn btn-sm btn-ghost" href="/admin/rankings?<%= matchQuery %>">Refresh</a>
+      <a class="btn btn-sm btn-dark" href="/admin/reports/results?format=csv&<%= matchQuery %>">Download CSV</a>
     </div>
   </div>
-  <% if (event.status === 'running') { %><p class="notice">The challenge is running &mdash; this page refreshes every 30 seconds.</p><% } %>
+  <%- include('_match-picker', { matches, match, action: '/admin/rankings' }) %>
+  <% if (!match && event.status === 'running') { %><p class="notice">The challenge is running &mdash; this page refreshes every 30 seconds.</p><% } %>
 
   <div class="card bordered">
     <h2>Leaderboard</h2>
@@ -17,18 +18,19 @@
     <% } else { %>
     <div class="scroll">
       <table>
-        <thead><tr><th>Rank</th><th>Team</th><th>Score</th><th>Dips</th><th>Puzzles correct</th><th>Solo dips</th><th>Finish time</th><th>Status</th></tr></thead>
+        <thead><tr><th>Rank</th><th>Team</th><th>Score</th><th>Dips</th><th>Correct answers</th><th>Solo dips</th><th>Finish time</th><th>Status</th><th></th></tr></thead>
         <tbody>
         <% teams.forEach(t => { %>
           <tr>
             <td><span class="rank <%= t.rank <= 3 ? 'r' + t.rank : '' %>"><%= t.rank %></span></td>
-            <td><a href="/admin/teams/<%= t.id %>" style="color:inherit"><b><%= t.name %></b></a></td>
+            <td><% if (t.id) { %><a href="/admin/teams/<%= t.id %>/progress?<%= matchQuery %>" style="color:inherit"><b><%= t.name %></b></a><% } else { %><b><%= t.name %></b><% } %></td>
             <td><b><%= t.score %></b></td>
             <td><%= t.dips %> / <%= t.totalLocations %></td>
             <td><%= t.correct %></td>
-            <td><% if (t.solo) { %><a class="pill amber" href="/admin/dips?team=<%= t.id %>&solo=1"><%= t.solo %></a><% } else { %>0<% } %></td>
+            <td><% if (t.solo) { %><a class="pill amber" href="/admin/dips?team=<%= t.id %>&solo=1&<%= matchQuery %>"><%= t.solo %></a><% } else { %>0<% } %></td>
             <td><%= t.finished_at || '-' %></td>
             <td><span class="pill <%= t.status === 'Finished' ? 'green' : t.status === 'In progress' ? 'red' : '' %>"><%= t.status %></span></td>
+            <td class="actions-cell"><% if (t.id) { %><a class="btn btn-sm btn-ghost" href="/admin/teams/<%= t.id %>/progress?<%= matchQuery %>">Details</a><% } %></td>
           </tr>
         <% }) %>
         </tbody>
@@ -38,5 +40,5 @@
     <% } %>
   </div>
 </div>
-<% if (event.status === 'running') { %><script>setTimeout(() => location.reload(), 30000);</script><% } %>
+<% if (!match && event.status === 'running') { %><script>setTimeout(() => location.reload(), 30000);</script><% } %>
 <%- include('../partials/footer') %>
