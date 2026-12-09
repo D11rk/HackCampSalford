@@ -266,7 +266,7 @@ test('20 m away is outside the default 15 m radius', async () => {
   assert.strictEqual(near.ok, true);
 });
 
-test('a player without a team can choose one', async () => {
+test('only the organiser can put a player in a team', async () => {
   const admin = await login('admin@example.com', ADMIN_PW);
   await fetch(base + '/admin/users', {
     ...form('username=newbie&email=newbie%40example.com&password=Password1&role=user'),
@@ -299,11 +299,17 @@ test('a player without a team can choose one', async () => {
   assert.strictEqual((await fetch(base + '/account/password', { headers: { cookie: adminCookie } })).status, 200);
 
   let page = await (await fetch(base + '/user/dashboard', { headers: { cookie } })).text();
-  assert.match(page, /Which team are you competing with/);
-  await fetch(base + '/user/team', { ...form('team_id=1'), headers: { ...form('').headers, cookie } });
+  assert.match(page, /not in a team yet/);
+  assert.doesNotMatch(page, /action="\/user\/team"/);
+  // Players can't pick or switch teams themselves
+  const tried = await fetch(base + '/user/team', { ...form('team_id=1'), headers: { ...form('').headers, cookie }, redirect: 'manual' });
+  assert.strictEqual(tried.status, 404);
+  const newbieId = siteDb().prepare("SELECT id FROM users WHERE email = 'newbie@example.com'").get().id;
+  await fetch(base + '/admin/teams/1/members', { ...form('user_id=' + newbieId), headers: { ...form('').headers, cookie: adminCookie } });
   page = await (await fetch(base + '/user/dashboard', { headers: { cookie } })).text();
   assert.match(page, /Team Alpha/);
-  assert.doesNotMatch(page, /Which team are you competing with/);
+  assert.match(page, /Ask the organiser to move you/);
+  assert.doesNotMatch(page, /not in a team yet|Wrong team\?/);
 });
 
 test('a team only sees its own locations and must do all of them before finishing', async () => {
@@ -346,8 +352,9 @@ test('a team only sees its own locations and must do all of them before finishin
 test('live location is only shared while the challenge runs', async () => {
   const admin = await login('admin@example.com', ADMIN_PW);
   const user = await login('newbie@example.com', NEWBIE_PW);
-  // Team Alpha already finished in an earlier test, so use the other team (switching is allowed before the start)
-  await fetch(base + '/user/team', { ...form('team_id=2'), headers: { ...form('').headers, cookie: user } });
+  // Team Alpha already finished in an earlier test, so the organiser moves this player to the other team
+  const newbieId = siteDb().prepare("SELECT id FROM users WHERE email = 'newbie@example.com'").get().id;
+  await fetch(base + '/admin/teams/2/members', { ...form('user_id=' + newbieId), headers: { ...form('').headers, cookie: admin } });
   // Timer not started: phone position is not stored
   let r = await postJson(user, '/user/location', { lat: 51.5075, lng: -0.128, accuracy: 8 });
   assert.strictEqual(r.sharing, false);

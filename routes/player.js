@@ -43,12 +43,6 @@ function endPoints(team) {
   return pts;
 }
 
-// Players can pick or change their team until the challenge timer starts.
-// Once it's running, a player who still has no team can pick one, but nobody can switch.
-function canChooseTeam(team) {
-  return !team || getEvent().status === 'not_set';
-}
-
 // Team members who checked in at this location within the time window
 function membersPresent(teamId, locationId) {
   return db
@@ -101,24 +95,10 @@ router.get('/user/dashboard', (req, res) => {
     event: getEvent(),
     rules: RULES,
     sharing: !!team && !team.finished_at && getEvent().status === 'running',
-    canChooseTeam: canChooseTeam(team),
-    teams: db
-      .prepare('SELECT t.id, t.name, (SELECT COUNT(*) FROM users u WHERE u.team_id = t.id) AS members FROM teams t ORDER BY t.name')
-      .all(),
-    teamError: req.query.team_error ? 'Choose a team from the list.' : req.query.team_locked ? "Teams are locked once the challenge has started. Ask the organiser if you're in the wrong team." : null
   });
 });
 
-// ---------- Choose / change team ----------
-router.post('/user/team', (req, res) => {
-  const current = myTeam(req.session.user.id);
-  if (!canChooseTeam(current)) return res.redirect('/user/dashboard?team_locked=1');
-  const team = db.prepare('SELECT id, name FROM teams WHERE id = ?').get(toId(req.body.team_id));
-  if (!team) return res.redirect('/user/dashboard?team_error=1');
-  db.prepare('UPDATE users SET team_id = ? WHERE id = ?').run(team.id, req.session.user.id);
-  logActivity(req.session.user, current ? `Switched from "${current.name}" to "${team.name}"` : `Joined "${team.name}"`);
-  res.redirect('/user/dashboard');
-});
+// Players can't choose or switch teams: only the organiser puts players in teams (Admin > Teams).
 
 // ---------- Shared checks for the JSON endpoints ----------
 function gameGuard(req, res) {

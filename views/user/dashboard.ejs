@@ -2,23 +2,12 @@
 <div class="wrap page">
   <p class="eyebrow">Player dashboard</p>
   <h1>Welcome, <%= user.username %></h1>
-  <% if (teamError) { %><p class="alert"><%= teamError %></p><% } %>
 
   <% if (!team) { %>
-    <!-- Contestants choose which team they are competing with -->
+    <!-- Only the organiser puts players in teams -->
     <div class="card bordered team-pick">
-      <h2>Which team are you competing with?</h2>
-      <% if (!teams.length) { %>
-        <p class="empty">No teams have been set up yet. Ask the organiser.</p>
-      <% } else { %>
-        <form action="/user/team" method="POST">
-          <% teams.forEach((t, i) => { %>
-            <label class="choice"><input type="radio" name="team_id" value="<%= t.id %>" required <%= i === 0 ? 'autofocus' : '' %>>
-              <span><b><%= t.name %></b> <span class="small muted"><%= t.members %> member<%= t.members === 1 ? '' : 's' %></span></span></label>
-          <% }) %>
-          <button class="btn btn-block mt">Join team</button>
-        </form>
-      <% } %>
+      <h2>You're not in a team yet</h2>
+      <p class="empty">Ask the organiser to add you to your team. Then refresh this page.</p>
     </div>
   <% } else { %>
     <% if (team.finished_at) { %><p class="notice"><b><%= team.name %> has completed the event!</b> Finish time: <%= team.finished_at %>.</p><% } %>
@@ -65,18 +54,7 @@
           <% }) %>
         </ul>
         <p class="hint">Dip with at least <%= rules.expectedMembersPresent %> of your team at each location. Solo dips are logged and may be penalised.</p>
-        <% if (canChooseTeam && teams.length > 1) { %>
-          <details class="mt">
-            <summary class="small">Wrong team?</summary>
-            <form action="/user/team" method="POST" class="row-form mt">
-              <select name="team_id" aria-label="Team">
-                <% teams.forEach(t => { %><option value="<%= t.id %>" <%= t.id === team.id ? 'selected' : '' %>><%= t.name %></option><% }) %>
-              </select>
-              <button class="btn btn-sm btn-ghost">Switch</button>
-            </form>
-            <p class="hint">You can switch until the challenge starts.</p>
-          </details>
-        <% } %>
+        <p class="hint">In the wrong team? Ask the organiser to move you.</p>
       </div>
       <div class="card <%= allDone && !team.finished_at ? 'highlight' : '' %>">
         <h2>Homebase</h2>

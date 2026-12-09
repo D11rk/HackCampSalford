@@ -53,7 +53,7 @@ every team's progress goes back to 0. Rankings, Dip log, Reports and team Detail
 "Showing" picker for past matches; just after a challenge ends they show the latest past match.
 
 **Player** (`/user/dashboard`)
-- First visit: choose which team you're competing with (can switch until the challenge timer starts)
+- Players can't choose or switch teams: the organiser puts them in teams (Admin > Teams)
 - One page: team stats, team map, team members, homebase, list of locations
 - Walking inside a location's radius (15 m default) opens a blocking pop-up automatically: the
   puzzle, or a plain "Dip" button if there's no puzzle. It can't be closed until answered

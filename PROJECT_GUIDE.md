@@ -21,7 +21,7 @@ The team with the most points wins. Only the organiser sees points and rankings;
 2. The organiser puts **locations** on the map (the places players must visit).
 3. The organiser adds a **puzzle** to some locations. There are 5 types (see below). This can be done in the same form as adding the location, or with the small **Add puzzle** pop-up.
 4. The organiser sets a **Home Base** (start) and a **Finish** point for each team.
-5. **Players** log in on their phones with the temporary password the organiser gave them. They **choose their own password**, then **choose their team**.
+5. **Players** log in on their phones with the temporary password the organiser gave them. They **choose their own password**. The organiser has already put them in their team.
 6. The organiser presses **Start challenge** and the countdown timer begins.
 7. Players walk to a location. When they are **within 15 metres**, the challenge **pops up by itself** and covers the screen until they answer it. There's no button to press.
    - If the location has a puzzle, they solve it.
@@ -63,7 +63,7 @@ The team with the most points wins. Only the organiser sees points and rankings;
 
 ## 4. What players can do (on a phone)
 
-- **Choose their team** the first time they log in.
+- See their team. Only the organiser can put players in teams or move them (Admin > Teams).
 - See a **map** with:
   - a **blue dot** showing where they are,
   - **numbered red pins** for the places to visit (they turn into **green ticks ✓** when done),
@@ -141,7 +141,7 @@ Think of the website like a restaurant:
 ## 9. What's working and what's still to do
 
 **Working ✅**
-- Everything the client asked for: teams, the course, home base and finish, the dip log, puzzles, the timer, team choice, the 15 m dip and completing the event
+- Everything the client asked for: teams, the course, home base and finish, the dip log, puzzles, the timer, teams set by the organiser, the 15 m dip and completing the event
 - Live map, rankings, reports and the phone-friendly layout
 - Players set their own password, the automatic puzzle pop-up, ticks on the map, hidden results, the back-to-Home-Base reminder
 - 5 puzzle types, adding a puzzle while adding a location, and Reset match for a new game
