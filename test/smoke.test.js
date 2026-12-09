@@ -489,3 +489,40 @@ test('reset match lets every team dip again', async () => {
   const page = await (await fetch(base + '/user/dashboard', { headers: { cookie: user } })).text();
   assert.doesNotMatch(page, /has completed the event/);
 });
+
+test('the live site (production) starts completely empty apart from the organiser', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dip-live-'));
+  const live = 'http://localhost:3101';
+  const proc = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, PORT: '3101', NODE_ENV: 'production', SESSION_SECRET: 'test-secret', DB_FILE: path.join(dir, 'live.db'),
+      LOGINS_FILE: path.join(dir, 'logins.txt'), ADMIN_EMAIL: 'boss@example.com', ADMIN_PASSWORD: ADMIN_PW, DEMO_PLAYER_PASSWORD: '', SKIP_TEAM_SEED: '' },
+    stdio: 'ignore'
+  });
+  try {
+    for (let i = 0; i < 40; i++) {
+      try { await fetch(live); break; } catch { await new Promise((r) => setTimeout(r, 250)); }
+    }
+    const db = new (require('node:sqlite').DatabaseSync)(path.join(dir, 'live.db'));
+    for (const t of ['homebases', 'dip_locations', 'questions', 'teams']) {
+      assert.strictEqual(db.prepare(`SELECT COUNT(*) AS c FROM ${t}`).get().c, 0, t + ' should be empty');
+    }
+    assert.deepStrictEqual(db.prepare('SELECT email, role FROM users').all().map((u) => ({ ...u })), [{ email: 'boss@example.com', role: 'admin' }]);
+    assert.ok(!fs.existsSync(path.join(dir, 'logins.txt')), 'no passwords are written to a file online');
+
+    // Every admin page works on the empty site
+    const res = await fetch(live + '/login', form('email=boss%40example.com&password=' + encodeURIComponent(ADMIN_PW)));
+    const cookie = res.headers.get('set-cookie').split(';')[0];
+    for (const p of ['/admin/dashboard', '/admin/users', '/admin/teams', '/admin/locations', '/admin/dips', '/admin/questions',
+      '/admin/questions/new', '/admin/homebases', '/admin/rankings', '/admin/reports']) {
+      assert.strictEqual((await fetch(live + p, { headers: { cookie } })).status, 200, p);
+    }
+    // Quick setup still works with no homebase yet
+    const setup = await fetch(live + '/admin/teams/quick-setup', { ...form(''), headers: { ...form('').headers, cookie } });
+    assert.strictEqual(setup.status, 200);
+    assert.strictEqual(db.prepare("SELECT COUNT(*) AS c FROM users WHERE role = 'user'").get().c, 12);
+    db.close();
+  } finally {
+    proc.kill();
+  }
+});

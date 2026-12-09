@@ -134,7 +134,7 @@ Think of the website like a restaurant:
 
 **Start again:** stop the website and type `npm run fresh-start`. It saves a backup, removes every user, team, dip and past match, keeps the locations and questions, and makes brand-new logins in `logins.txt`.
 
-**On the live site:** only the organiser is created. On the admin dashboard, press **Create teams & players** to make the 4 teams; their temporary passwords are shown once, on a page you can print.
+**On the live site:** it starts completely empty: only the organiser is created, with no sample locations, homebases or questions, so you add the real course. On the admin dashboard, press **Create teams & players** to make the 4 teams; their temporary passwords are shown once, on a page you can print.
 
 ---
 
@@ -147,7 +147,7 @@ Think of the website like a restaurant:
 - 5 puzzle types, adding a puzzle while adding a location, and Reset match for a new game
 
 **Still to do ⏳**
-- **Put the website online with https.** Phones will only share their location with a secure (https) website. The app is ready for it: the steps are in README.md under "Deploying". Online, the organiser login is set by the host settings, not the demo password.
+- **Put the website online with https.** Phones will only share their location with a secure (https) website. The app is ready for it: the Railway steps are in README.md. Online, the organiser login is set by the host settings, not the demo password.
 - **Test outside with real phones.** Phone GPS can be 5–20 m off, so the 15 m rule needs a real try.
 - **Read the client's stage pack** and check it against our rules.
 - **Penalties for solo dips** are decided by the organiser, not given automatically.

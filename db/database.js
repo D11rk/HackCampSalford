@@ -62,10 +62,11 @@ if (userCount === 0 && process.env.NODE_ENV === 'production' && !process.env.ADM
   process.exit(1);
 }
 
-// Sample content the first time only (an empty database). People (admin, teams, players)
-// are created by lib/setup.js when the website starts, or by "npm run fresh-start".
+// Sample content the first time only (an empty database), on laptops only: the live site
+// (NODE_ENV=production) starts completely empty so the organiser adds the real course.
+// People (admin, teams, players) are created by lib/setup.js when the website starts, or by "npm run fresh-start".
 const isEmpty = ['users', 'homebases', 'dip_locations'].every((t) => db.prepare(`SELECT COUNT(*) AS c FROM ${t}`).get().c === 0);
-if (isEmpty) {
+if (isEmpty && process.env.NODE_ENV !== 'production') {
   db.prepare('INSERT INTO homebases (name, latitude, longitude, description) VALUES (?,?,?,?)')
     .run('Test Homebase', 51.5074, -0.1278, 'Sample homebase - replace with real data');
 

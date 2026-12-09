@@ -93,6 +93,14 @@ Maps use Leaflet + OpenStreetMap (loaded from a CDN, no API key).
 3. **Variables**: `NODE_ENV=production`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DB_FILE=/data/dipping.db`.
 4. **Settings > Networking > Generate Domain** gives the public https link.
 5. Every `git push` to `main` redeploys automatically; the database on the volume is kept.
+6. Open the link and log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The live site starts **empty**: only the
+   organiser exists, with no sample locations, homebases, questions or teams. Then:
+   - Admin dashboard > **Create teams & players** (4 teams x 3 players; their temporary passwords are shown once - print them)
+   - **Homebases**: add your homebases and assign them to teams
+   - **Questions**: write the question bank
+   - **Locations**: add each location, tick its teams and pick its question
+
+(On a laptop, a new database still gets a sample homebase and 6 sample locations to try things out.)
 
 ## Project structure
 - `server.js`          - app entry point
