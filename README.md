@@ -36,10 +36,12 @@ From a terminal, `npm run seed:teams` does the same and adds the logins to `logi
   **Details** opens the team's progress page: time taken, dips completed, every question with the
   answer given, the correct answer and right/wrong (admin only)
 - Locations - add dip locations by clicking the map, set check-in radius, activate/deactivate,
-  optionally add the puzzle in the same form; the map keeps its view after saving
-- Questions - one per location. Questions (riddles included): multiple choice (2-10 options) or
-  typed answer. Optional hands-on puzzles: word scramble, put in order, code lock (`lib/puzzles.js`).
-  "Add question" opens a pop-up form
+  tick which teams dip there (none ticked = every team), pick its question from the question bank
+  (or write a new one in the same form); the map keeps its view after saving
+- Questions - the question bank. Write questions first and pick one for each location later
+  (each question is used at one location; unused ones wait in the bank). Questions (riddles included):
+  multiple choice (2-10 options) or typed answer. Optional hands-on puzzles: word scramble, put in order,
+  code lock (`lib/puzzles.js`). "Add question" opens a pop-up form
 - Homebases - create homebases/finish points and assign them to teams (or to every team)
 - Dip log - every dip: when, who, where, result, team members present, solo flag
 - Rankings - leaderboard (with solo dip count) for the live match or any past match
@@ -56,9 +58,10 @@ every team's progress goes back to 0. Rankings, Dip log, Reports and team Detail
 - Walking inside a location's radius (15 m default) opens a blocking pop-up automatically: the
   puzzle, or a plain "Dip" button if there's no puzzle. It can't be closed until answered
 - Players are never told if an answer was right, and don't see points or rank; done locations get a ✓
-- After the last location the page tells the team to head back to Home Base / Finish
+- Each team only sees and dips its own locations
+- After the last location the page tells the team to head back to Home Base / Finish (and the phone buzzes)
 - Solo dips are allowed but flagged (see Dip log / Rankings) so the organiser can penalise them
-- "Complete event" works at the team's Home Base or Finish location
+- "Complete event" only unlocks once the team has done all of its locations, and works at its Home Base or Finish
 
 ## Game rules in code
 Change these in `lib/helpers.js` (`RULES`):

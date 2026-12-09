@@ -2,13 +2,14 @@
 <div class="wrap page">
   <p class="eyebrow">Admin</p>
   <div class="page-head">
-    <h1>Questions &amp; puzzles</h1>
+    <h1>Question bank</h1>
     <button type="button" class="btn" data-add-puzzle="">+ Add question</button>
   </div>
   <% if (success) { %><p class="notice"><%= success %></p><% } %>
+  <p class="muted">Write questions and puzzles here, then pick one for each dip location when you make or edit the location. Questions not used yet wait in the bank.</p>
 
   <div class="card bordered">
-    <h2>All questions (<%= questions.length %>)</h2>
+    <h2>All questions (<%= questions.length %>, <%= questions.filter(q => !q.location).length %> not used yet)</h2>
     <% if (!questions.length) { %>
       <p class="empty">No questions yet. Press <b>+ Add question</b> to make the first one.</p>
     <% } else { %>
@@ -18,7 +19,7 @@
         <tbody>
         <% questions.forEach(q => { %>
           <tr>
-            <td><b><%= q.location %></b></td>
+            <td><% if (q.location) { %><b><%= q.location %></b><% } else { %><span class="pill">In the bank</span><% } %></td>
             <td><% const k = kinds[q.kind]; %><span class="pill <%= k && k.group === 'Puzzle' ? 'dark' : 'red' %>"><%= k ? k.group : 'Question' %></span> <span class="small muted"><%= k ? k.label : '' %></span></td>
             <td><%= q.question_text.length > 70 ? q.question_text.slice(0, 70) + '…' : q.question_text %></td>
             <td class="small">
@@ -29,7 +30,7 @@
             <td><%= q.points %></td>
             <td class="actions-cell">
               <a class="btn btn-sm btn-ghost" href="/admin/questions/<%= q.id %>/edit">Edit</a>
-              <form action="/admin/questions/<%= q.id %>/delete" method="POST" class="inline" data-confirm="Delete this question? The location becomes a plain dip.">
+              <form action="/admin/questions/<%= q.id %>/delete" method="POST" class="inline" data-confirm="Delete this question?<%= q.location ? ' ' + q.location + ' becomes a plain dip.' : '' %>">
                 <button class="btn btn-sm btn-danger-ghost">Delete</button>
               </form>
             </td>

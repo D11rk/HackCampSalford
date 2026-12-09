@@ -231,6 +231,29 @@ test('a location can only have one puzzle, and can get one while it is being add
   assert.match(list, /Open the lock/);
 });
 
+// Read the website's own database (to find ids)
+const siteDb = () => new (require('node:sqlite').DatabaseSync)(path.join(tmpDir, 'test.db'));
+
+test('questions can wait in the bank and be picked when making a location', async () => {
+  const admin = await login('admin@example.com', ADMIN_PW);
+  const headers = { ...form('').headers, cookie: admin };
+  await fetch(base + '/admin/questions', { ...form('dip_location_id=&kind=text&question_text=Bank%20riddle&points=5&correct_answer=echo'), headers });
+  const list = await (await fetch(base + '/admin/questions', { headers: { cookie: admin } })).text();
+  assert.match(list, /In the bank/);
+  const qid = siteDb().prepare("SELECT id, dip_location_id FROM questions WHERE question_text = 'Bank riddle'").get();
+  assert.strictEqual(qid.dip_location_id, null);
+
+  // The Add location form offers it, and picking it gives the new location that question
+  assert.match(await (await fetch(base + '/admin/locations', { headers: { cookie: admin } })).text(), /Bank riddle/);
+  await fetch(base + '/admin/locations', { ...form('name=Bank%20Spot&latitude=51.62&longitude=-0.22&is_active=1&question_id=' + qid.id), headers });
+  const used = siteDb().prepare('SELECT l.name FROM questions q JOIN dip_locations l ON l.id = q.dip_location_id WHERE q.id = ?').get(qid.id);
+  assert.strictEqual(used.name, 'Bank Spot');
+
+  // A question can only be used at one location
+  const again = await fetch(base + '/admin/locations', { ...form('name=Other%20Spot&latitude=51.63&longitude=-0.23&is_active=1&question_id=' + qid.id), headers });
+  assert.match(await again.text(), /already used at another location/);
+});
+
 test('20 m away is outside the default 15 m radius', async () => {
   const cookie = await login('user@example.com', PLAYER_PW);
   const admin = await login('admin@example.com', ADMIN_PW);
@@ -283,8 +306,37 @@ test('a player without a team can choose one', async () => {
   assert.doesNotMatch(page, /Which team are you competing with/);
 });
 
-test('players can complete the event at their home base', async () => {
+test('a team only sees its own locations and must do all of them before finishing', async () => {
   const cookie = await login('user@example.com', PLAYER_PW);
+  const admin = await login('admin@example.com', ADMIN_PW);
+  const blocked = await postJson(cookie, '/user/finish', { lat: 51.5074, lng: -0.1278 });
+  assert.strictEqual(blocked.ok, false);
+  assert.match(blocked.message, /still has [0-9]+ dipping location/);
+  let page = await (await fetch(base + '/user/dashboard', { headers: { cookie } })).text();
+  assert.match(page, /Unlocks when your team has done all/);
+
+  // Give every location Team Alpha (team 1) hasn't dipped to Team Test (team 2) only
+  const db = siteDb();
+  const left = db.prepare('SELECT * FROM dip_locations l WHERE NOT EXISTS (SELECT 1 FROM dips d WHERE d.dip_location_id = l.id AND d.team_id = 1)').all();
+  assert.ok(left.length > 0);
+  for (const l of left) {
+    const q = db.prepare('SELECT id FROM questions WHERE dip_location_id = ?').get(l.id);
+    const body = `name=${encodeURIComponent(l.name)}&latitude=${l.latitude}&longitude=${l.longitude}&radius_m=${l.radius_m}&is_active=1&team_ids=2&question_id=${q ? q.id : ''}`;
+    const r = await fetch(base + '/admin/locations/' + l.id, { ...form(body), headers: { ...form('').headers, cookie: admin } });
+    assert.strictEqual(r.status, 200);
+  }
+  assert.strictEqual(db.prepare('SELECT COUNT(*) AS c FROM location_teams WHERE team_id = 2').get().c, left.length);
+
+  // Team Alpha no longer sees or can dip them
+  page = await (await fetch(base + '/user/dashboard', { headers: { cookie } })).text();
+  assert.doesNotMatch(page, new RegExp(left[0].name));
+  const hidden = await fetch(base + `/user/locations/${left[0].id}/checkin`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ lat: left[0].latitude, lng: left[0].longitude })
+  });
+  assert.strictEqual(hidden.status, 404);
+  assert.match(page, /All locations done/);
+
+  // All of its own locations are done, so now it can finish at its home base
   const far = await postJson(cookie, '/user/finish', { lat: 51.52, lng: -0.12 });
   assert.strictEqual(far.ok, false);
   const done = await postJson(cookie, '/user/finish', { lat: 51.5074, lng: -0.1278 });

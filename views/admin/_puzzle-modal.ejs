@@ -10,14 +10,14 @@
   </div>
   <form action="/admin/questions" method="POST" class="modal-body">
     <input type="hidden" name="back" value="<%= back %>">
-    <label for="pm-location">Dip location</label>
-    <select id="pm-location" name="dip_location_id" required>
-      <option value="">Choose a location&hellip;</option>
+    <label for="pm-location">Use at a dip location <span class="muted">(optional)</span></label>
+    <select id="pm-location" name="dip_location_id">
+      <option value="">None yet &ndash; keep it in the question bank</option>
       <% locations.forEach(l => { %>
         <option value="<%= l.id %>" <%= l.puzzle_id ? 'disabled' : '' %>><%= l.name %><%= l.puzzle_id ? ' (already has a question)' : '' %></option>
       <% }) %>
     </select>
-    <% if (locations.every(l => l.puzzle_id)) { %><p class="hint">Every location already has a question. Add a new location first, or edit an existing question.</p><% } %>
+    <p class="hint">You can also pick it later, when you make or edit a location.</p>
     <%- include('_puzzle-fields', { form: { kind: 'choice', points: 10 }, kinds, limits, pid: 'pm' }) %>
     <div class="btn-row mt-lg">
       <button type="button" class="btn btn-ghost" data-close>Cancel</button>

@@ -27,7 +27,7 @@ The team with the most points wins. Only the organiser sees points and rankings;
    - If the location has a puzzle, they solve it.
    - If it has no puzzle, they just press **Dip**.
 8. Right or wrong, the location gets a **green tick ✓** on the map. Points go on the team's score, but only the organiser can see them.
-9. After the last location, the phone tells the team to **go back to Home Base**. There they press **Complete event**.
+9. After the last location, the phone tells the team to **go back to Home Base**. There they press **Complete event**. This button only unlocks once the team has done **all** of its locations.
 10. The organiser checks the **Rankings** to see who won.
 11. For the next game, the organiser presses **Reset match** on the dashboard. Every team can then dip every location again.
 
@@ -40,8 +40,8 @@ The team with the most points wins. Only the organiser sees points and rankings;
 | **Dashboard** | See the totals, start or stop the timer, watch everyone on a live map, and **Reset match** for a new game |
 | **Users** | Add players and organisers with a temporary password (they must change it when they first log in), and reset passwords. Players can change their own password any time; if someone forgets it, the organiser can set a new temporary one. |
 | **Teams** | Create teams and add people to them. **Details** shows a team's progress: how long they took, how many dips, and every question with their answer and whether it was right. When a challenge ends, progress goes back to 0 (the results are saved, see below). |
-| **Locations** | Add the places players must visit by clicking the map, or by standing there and pressing "Use my current location". You can add the question in the same form. The map stays where you left it. |
-| **Questions** | Create a question for a location (one per location). Choose from the types below. |
+| **Locations** | Add the places players must visit by clicking the map, or by standing there and pressing "Use my current location". Tick which teams dip there (tick none and every team does), and pick its question from the question bank, or write a new one in the same form. The map stays where you left it. |
+| **Questions** | The question bank. Write questions here, then pick one for each location. Each question is used at one location; the others wait in the bank. Choose from the types below. |
 | **Homebases** | Set where each team starts and finishes |
 | **Dip log** | See who dipped where and when, and whether they were alone |
 | **Rankings** | The leaderboard, for this match or any past one |

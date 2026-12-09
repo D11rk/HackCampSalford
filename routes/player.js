@@ -7,10 +7,12 @@
 //   3. The dip is logged with who, when, where and how many team members were present. Solo dips are allowed
 //      but flagged. The player is NOT told if they were right, and never sees points or rank.
 //   4. When every location is done, the player is told to head back to their Home Base / Finish.
+//      The team can only complete the event there once all of its locations are done.
+// A location can be for certain teams only (location_teams); players only see and dip their team's locations.
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, toId, toNum, validLat, validLng, distanceM, getEvent, logActivity, livePositions } = require('../lib/helpers');
+const { RULES, FOR_TEAM, locationsLeft, toId, toNum, validLat, validLng, distanceM, getEvent, logActivity, livePositions } = require('../lib/helpers');
 const { playerView, checkAnswer } = require('../lib/puzzles');
 
 const router = express.Router();
@@ -79,9 +81,9 @@ router.get('/user/dashboard', (req, res) => {
                 EXISTS (SELECT 1 FROM questions q WHERE q.dip_location_id = l.id) AS has_puzzle
          FROM dip_locations l
          LEFT JOIN dips d ON d.dip_location_id = l.id AND d.team_id = ?
-         WHERE l.is_active = 1 ORDER BY l.id`
+         WHERE ${FOR_TEAM} ORDER BY l.id`
       )
-      .all(team.id);
+      .all(team.id, team.id);
     progress = { dips: locations.filter((l) => l.done).length, total: locations.length };
     next = locations.find((l) => !l.done) || null;
   }
@@ -127,8 +129,9 @@ function gameGuard(req, res) {
   return team;
 }
 
-function activeLocation(req, res) {
-  const loc = db.prepare('SELECT * FROM dip_locations WHERE id = ? AND is_active = 1').get(toId(req.params.id));
+// The location must be active and one of this team's locations
+function activeLocation(req, res, team) {
+  const loc = db.prepare(`SELECT * FROM dip_locations l WHERE l.id = ? AND ${FOR_TEAM}`).get(toId(req.params.id), team.id);
   if (!loc) return res.status(404).json({ ok: false, message: 'That location is not available.' }), null;
   return loc;
 }
@@ -147,7 +150,7 @@ function readPosition(req, res) {
 router.post('/user/locations/:id/checkin', (req, res) => {
   const team = gameGuard(req, res);
   if (!team) return;
-  const loc = activeLocation(req, res);
+  const loc = activeLocation(req, res, team);
   if (!loc) return;
 
   if (db.prepare('SELECT 1 FROM dips WHERE team_id = ? AND dip_location_id = ?').get(team.id, loc.id)) {
@@ -187,7 +190,7 @@ router.post('/user/locations/:id/checkin', (req, res) => {
 router.post('/user/locations/:id/answer', (req, res) => {
   const team = gameGuard(req, res);
   if (!team) return;
-  const loc = activeLocation(req, res);
+  const loc = activeLocation(req, res, team);
   if (!loc) return;
 
   // This player must have checked in here recently (proves they were within the radius)
@@ -227,12 +230,7 @@ router.post('/user/locations/:id/answer', (req, res) => {
   }
 
   // Don't tell the player whether they were right (client request), and don't send points
-  const left = db
-    .prepare(
-      `SELECT COUNT(*) AS c FROM dip_locations l WHERE l.is_active = 1
-       AND NOT EXISTS (SELECT 1 FROM dips d WHERE d.dip_location_id = l.id AND d.team_id = ?)`
-    )
-    .get(team.id).c;
+  const left = locationsLeft(team.id);
   const target = endPoints(team).map((p) => p.name).join(' or ');
   let message = q ? 'Answer saved. This location is complete.' : 'Dipped! This location is complete.';
   if (solo) message += ' It was logged as a solo dip, so the organiser may apply a penalty.';
@@ -270,6 +268,14 @@ router.post('/user/finish', (req, res) => {
   if (!team) return;
   const targets = endPoints(team);
   if (!targets.length) return res.status(400).json({ ok: false, message: "Your team doesn't have a Home Base or Finish yet. Ask the organiser." });
+  // Every one of the team's dipping locations must be done first
+  const left = locationsLeft(team.id);
+  if (left > 0) {
+    return res.json({
+      ok: false,
+      message: `Your team still has ${left} dipping location${left === 1 ? '' : 's'} to do. Complete them all, then come back here to finish.`
+    });
+  }
   const pos = readPosition(req, res);
   if (!pos) return;
 

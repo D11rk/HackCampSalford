@@ -26,6 +26,32 @@ addColumn('questions', 'kind', 'TEXT');
 // Puzzles made before puzzle types existed: options = multiple choice, otherwise typed answer
 db.exec(`UPDATE questions SET kind = CASE WHEN EXISTS (SELECT 1 FROM answers a WHERE a.question_id = questions.id)
           THEN 'choice' ELSE 'text' END WHERE kind IS NULL`);
+addColumn('match_teams', 'total_locations', 'INTEGER');
+
+// The question bank: questions used to have to belong to a location. Rebuild the table so
+// dip_location_id can be empty (a question waiting in the bank) and deleting a location puts
+// its question back in the bank instead of deleting it.
+const qLocation = db.prepare('PRAGMA table_info(questions)').all().find((c) => c.name === 'dip_location_id');
+if (qLocation && qLocation.notnull) {
+  db.exec('PRAGMA foreign_keys = OFF'); // so dropping the old table doesn't delete the answers
+  db.exec(`BEGIN;
+    CREATE TABLE questions_new (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      dip_location_id INTEGER,
+      type TEXT NOT NULL CHECK (type IN ('question','puzzle')) DEFAULT 'question',
+      kind TEXT,
+      question_text TEXT NOT NULL,
+      correct_answer TEXT NOT NULL,
+      points INTEGER NOT NULL DEFAULT 10,
+      FOREIGN KEY (dip_location_id) REFERENCES dip_locations(id) ON DELETE SET NULL
+    );
+    INSERT INTO questions_new (id, dip_location_id, type, kind, question_text, correct_answer, points)
+      SELECT id, dip_location_id, type, kind, question_text, correct_answer, points FROM questions;
+    DROP TABLE questions;
+    ALTER TABLE questions_new RENAME TO questions;
+    COMMIT;`);
+  db.exec('PRAGMA foreign_keys = ON');
+}
 // Riddles are questions, not puzzles: the type always follows the answer style
 db.exec(`UPDATE questions SET type = CASE WHEN kind IN ('choice','text') THEN 'question' ELSE 'puzzle' END`);
 

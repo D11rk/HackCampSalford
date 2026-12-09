@@ -4,14 +4,11 @@
   <h1><%= form.id ? 'Edit question' : 'Add question' %></h1>
   <% if (error) { %><p class="alert"><%= error %></p><% } %>
 
-  <% if (!locations.length) { %>
-    <p class="alert">You need a dip location first. <a href="/admin/locations">Add a location</a>.</p>
-  <% } else { %>
   <form action="<%= form.id ? '/admin/questions/' + form.id : '/admin/questions' %>" method="POST" class="card bordered mt">
     <% if (form.back) { %><input type="hidden" name="back" value="<%= form.back %>"><% } %>
-    <label for="dip_location_id">Dip location</label>
-    <select id="dip_location_id" name="dip_location_id" required>
-      <option value="">Choose a location&hellip;</option>
+    <label for="dip_location_id">Use at a dip location <span class="muted">(optional)</span></label>
+    <select id="dip_location_id" name="dip_location_id">
+      <option value="">None &ndash; keep it in the question bank</option>
       <% locations.forEach(l => {
            const taken = l.puzzle_id && String(l.puzzle_id) !== String(form.id); %>
         <option value="<%= l.id %>" <%= String(form.dip_location_id) === String(l.id) ? 'selected' : '' %> <%= taken ? 'disabled' : '' %>><%= l.name %><%= taken ? ' (already has a question)' : '' %></option>
@@ -25,7 +22,6 @@
       <button class="btn"><%= form.id ? 'Save question' : 'Add question' %></button>
     </div>
   </form>
-  <% } %>
 </div>
 <script src="/js/puzzle-form.js"></script>
 <%- include('../partials/footer') %>

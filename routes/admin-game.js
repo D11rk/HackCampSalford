@@ -2,7 +2,7 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, toId, toNum, validLat, validLng, logActivity, teamResults, getEvent } = require('../lib/helpers');
+const { RULES, toId, toNum, validLat, validLng, logActivity, teamResults, getEvent, locationsForTeam } = require('../lib/helpers');
 const { listMatches, pickMatch, matchDips } = require('../lib/matches');
 const { KINDS, LIMITS, readPuzzle, savePuzzle, formFromPuzzle } = require('../lib/puzzles');
 
@@ -10,6 +10,15 @@ const router = express.Router();
 router.use('/admin', requireRole('admin'));
 
 const homebaseList = () => db.prepare('SELECT * FROM homebases ORDER BY name').all();
+const teamList = () => db.prepare('SELECT id, name FROM teams ORDER BY name').all();
+// The question bank: every question, with the location using it (null = free to pick)
+const bankList = () =>
+  db
+    .prepare(
+      `SELECT q.id, q.kind, q.question_text, q.points, q.dip_location_id, l.name AS location
+       FROM questions q LEFT JOIN dip_locations l ON l.id = q.dip_location_id ORDER BY q.id`
+    )
+    .all();
 // puzzle_id = the location's puzzle (each location has at most one)
 const locationList = () =>
   db
@@ -106,7 +115,7 @@ router.get('/admin/teams/:id/progress', (req, res) => {
 
   const name = past ? past.team_name : live.name;
   const finishedAt = match ? (past ? past.finished_at : null) : live.finished_at;
-  const total = match ? match.total_locations : db.prepare('SELECT COUNT(*) AS c FROM dip_locations WHERE is_active = 1').get().c;
+  const total = match ? (past && past.total_locations != null ? past.total_locations : match.total_locations) : locationsForTeam(id);
   const dips = matchDips(match, { teamId: id });
   const event = getEvent();
   const startedAt = match ? match.started_at : event.start;
@@ -205,6 +214,38 @@ router.post('/admin/teams/:id/delete', (req, res) => {
 /* =====================================================================
    DIP LOCATIONS
    ===================================================================== */
+// Ticked team ids that exist (none ticked = every team)
+function readTeams(body) {
+  const ids = [].concat(body.team_ids || []).map(toId).filter(Boolean);
+  if (!ids.length) return [];
+  const known = new Set(teamList().map((t) => t.id));
+  return [...new Set(ids)].filter((id) => known.has(id));
+}
+
+function saveTeams(locationId, teamIds) {
+  db.prepare('DELETE FROM location_teams WHERE dip_location_id = ?').run(locationId);
+  const add = db.prepare('INSERT INTO location_teams (dip_location_id, team_id) VALUES (?,?)');
+  teamIds.forEach((t) => add.run(locationId, t));
+}
+
+// The question picked for a location: '' = none (plain dip), 'new' = write one now, or a bank question id.
+// Returns { choice, error }; choice is null, 'new' or a question id.
+function readQuestionChoice(body, locationId) {
+  const v = body.question_id;
+  if (v === 'new' || (v === undefined && body.add_puzzle === '1')) return { choice: 'new' };
+  if (!v) return { choice: null };
+  const q = db.prepare('SELECT id, dip_location_id FROM questions WHERE id = ?').get(toId(v));
+  if (!q) return { error: 'That question is no longer in the bank. Pick another one.' };
+  if (q.dip_location_id && q.dip_location_id !== locationId) return { error: 'That question is already used at another location. Pick another one.' };
+  return { choice: q.id };
+}
+
+// Give a location this question (or none); a question it had before goes back to the bank
+function assignQuestion(locationId, questionId) {
+  db.prepare('UPDATE questions SET dip_location_id = NULL WHERE dip_location_id = ? AND id != ?').run(locationId, questionId || 0);
+  if (questionId) db.prepare('UPDATE questions SET dip_location_id = ? WHERE id = ?').run(locationId, questionId);
+}
+
 function readLocation(body) {
   const loc = {
     name: (body.name || '').trim(),
@@ -229,7 +270,9 @@ function locationsPage(res, extra = {}) {
     .prepare(
       `SELECT l.*, (SELECT q.id FROM questions q WHERE q.dip_location_id = l.id ORDER BY q.id LIMIT 1) AS puzzle_id,
               (SELECT q.kind FROM questions q WHERE q.dip_location_id = l.id ORDER BY q.id LIMIT 1) AS puzzle_kind,
-              (SELECT COUNT(*) FROM dips d WHERE d.dip_location_id = l.id) AS dips
+              (SELECT COUNT(*) FROM dips d WHERE d.dip_location_id = l.id) AS dips,
+              (SELECT GROUP_CONCAT(t.name, ', ') FROM location_teams lt JOIN teams t ON t.id = lt.team_id
+                WHERE lt.dip_location_id = l.id) AS team_names
        FROM dip_locations l ORDER BY l.id`
     )
     .all();
@@ -238,35 +281,43 @@ function locationsPage(res, extra = {}) {
     useMap: true,
     locations,
     homebases: homebaseList(),
+    teams: teamList(),
+    bank: bankList(),
     kinds: KINDS,
     limits: LIMITS,
     error: null,
     success: null,
     focus: null, // { lat, lng } to centre the map on (the location just added/edited)
-    form: { radius_m: RULES.defaultRadiusM, is_active: 1, ...newPuzzleForm() },
+    form: { radius_m: RULES.defaultRadiusM, is_active: 1, question_id: '', ...newPuzzleForm() },
     ...extra
   });
 }
 
 router.get('/admin/locations', (req, res) => locationsPage(res));
 
-// Add a location, optionally with its puzzle in the same form
+// Add a location: pick its question from the bank (or write a new one) and which teams it's for
 router.post('/admin/locations', (req, res) => {
   const { loc, error } = readLocation(req.body);
-  const withPuzzle = req.body.add_puzzle === '1';
-  const { puzzle, error: puzzleError } = withPuzzle ? readPuzzle(req.body) : {};
-  const problem = error || puzzleError;
+  const teamIds = readTeams(req.body);
+  const { choice, error: choiceError } = readQuestionChoice(req.body, null);
+  const { puzzle, error: puzzleError } = choice === 'new' ? readPuzzle(req.body) : {};
+  const problem = error || choiceError || puzzleError;
   if (problem) {
     const focus = validLat(loc.latitude) && validLng(loc.longitude) ? { lat: loc.latitude, lng: loc.longitude } : null;
-    return locationsPage(res, { error: problem, focus, form: { ...req.body, is_active: loc.is_active } });
+    return locationsPage(res, { error: problem, focus, form: { ...req.body, is_active: loc.is_active, team_ids: teamIds } });
   }
   const id = db
     .prepare('INSERT INTO dip_locations (name, latitude, longitude, radius_m, is_active) VALUES (?,?,?,?,?)')
     .run(loc.name, loc.latitude, loc.longitude, loc.radius_m, loc.is_active).lastInsertRowid;
   if (puzzle) savePuzzle(id, puzzle);
-  logActivity(req.session.user, `Added dip location "${loc.name}"${puzzle ? ' with a puzzle' : ''}`);
+  else if (choice) assignQuestion(id, choice);
+  saveTeams(id, teamIds);
+  const forWho = teamIds.length ? ` for ${teamIds.length} team${teamIds.length === 1 ? '' : 's'}` : ' for every team';
+  logActivity(req.session.user, `Added dip location "${loc.name}"${forWho}${choice ? ' with a question' : ''}`);
   locationsPage(res, {
-    success: puzzle ? `Added "${loc.name}" with its puzzle.` : `Added "${loc.name}" as a plain dip. You can add a puzzle to it any time.`,
+    success: choice
+      ? `Added "${loc.name}"${forWho}, with its question.`
+      : `Added "${loc.name}"${forWho}, as a plain dip. You can give it a question any time.`,
     focus: { lat: loc.latitude, lng: loc.longitude }
   });
 });
@@ -275,12 +326,19 @@ function locationEditPage(res, id, extra = {}) {
   const location = db.prepare('SELECT * FROM dip_locations WHERE id = ?').get(id);
   if (!location) return res.status(404).render('404', { title: 'Not found' });
   const questions = db.prepare('SELECT id, kind, question_text, points FROM questions WHERE dip_location_id = ?').all(id);
+  const form = {
+    ...location,
+    question_id: questions.length ? questions[0].id : '',
+    team_ids: db.prepare('SELECT team_id FROM location_teams WHERE dip_location_id = ?').all(id).map((r) => r.team_id)
+  };
   res.status(extra.error ? 400 : 200).render('admin/location-edit', {
     title: location.name,
     useMap: true,
     location,
-    form: location,
+    form,
     questions,
+    teams: teamList(),
+    bank: bankList(),
     locations: locationList(),
     kinds: KINDS,
     limits: LIMITS,
@@ -293,8 +351,14 @@ router.get('/admin/locations/:id/edit', (req, res) => locationEditPage(res, toId
 
 router.post('/admin/locations/:id', (req, res) => {
   const id = toId(req.params.id);
+  if (!db.prepare('SELECT 1 FROM dip_locations WHERE id = ?').get(id)) return res.redirect('/admin/locations');
   const { loc, error } = readLocation(req.body);
-  if (error) return locationEditPage(res, id, { error, form: { ...req.body, is_active: loc.is_active } });
+  const teamIds = readTeams(req.body);
+  const { choice, error: choiceError } = readQuestionChoice(req.body, id);
+  const problem = error || choiceError || (choice === 'new' ? 'Write new questions with "+ Write a new question".' : null);
+  if (problem) return locationEditPage(res, id, { error: problem, form: { ...req.body, is_active: loc.is_active, team_ids: teamIds } });
+  assignQuestion(id, choice);
+  saveTeams(id, teamIds);
   db.prepare('UPDATE dip_locations SET name = ?, latitude = ?, longitude = ?, radius_m = ?, is_active = ? WHERE id = ?').run(
     loc.name,
     loc.latitude,
@@ -335,8 +399,8 @@ router.get('/admin/questions', (req, res) => {
       `SELECT q.*, l.name AS location,
               (SELECT COUNT(*) FROM answers a WHERE a.question_id = q.id) AS options,
               (SELECT GROUP_CONCAT(answer_text, ' > ') FROM (SELECT answer_text FROM answers a WHERE a.question_id = q.id ORDER BY a.id)) AS items
-       FROM questions q JOIN dip_locations l ON l.id = q.dip_location_id
-       ORDER BY l.id, q.id`
+       FROM questions q LEFT JOIN dip_locations l ON l.id = q.dip_location_id
+       ORDER BY q.dip_location_id IS NOT NULL, l.id, q.id`
     )
     .all();
   res.render('admin/questions', {
@@ -360,10 +424,12 @@ function questionForm(res, extra) {
   });
 }
 
-// Returns { locationId } or { error }. A location can only have one puzzle.
+// Returns { locationId } or { error }. No location = the question waits in the bank.
+// A location can only have one question.
 function readLocationChoice(body, editingId) {
+  if (!body.dip_location_id) return { locationId: null };
   const id = toId(body.dip_location_id);
-  if (!id || !db.prepare('SELECT 1 FROM dip_locations WHERE id = ?').get(id)) return { error: 'Choose a dip location.' };
+  if (!id || !db.prepare('SELECT 1 FROM dip_locations WHERE id = ?').get(id)) return { error: 'That dip location no longer exists.' };
   const taken = db.prepare('SELECT id FROM questions WHERE dip_location_id = ? AND id != ?').get(id, editingId || 0);
   if (taken) return { error: 'That location already has a puzzle. Edit that puzzle instead, or pick another location.' };
   return { locationId: id };
@@ -379,7 +445,7 @@ router.post('/admin/questions', (req, res) => {
   const problem = locationError || error;
   if (problem) return questionForm(res, { error: problem, form: { ...req.body, back: safeBack(req.body.back) } });
   const id = savePuzzle(locationId, puzzle);
-  logActivity(req.session.user, `Added ${KINDS[puzzle.kind].label.toLowerCase()} puzzle #${id}`);
+  logActivity(req.session.user, `Added ${KINDS[puzzle.kind].label.toLowerCase()} question #${id}${locationId ? '' : ' to the bank'}`);
   const back = safeBack(req.body.back);
   res.redirect(back ? `${back}${back.includes('?') ? '&' : '?'}saved=1` : '/admin/questions?saved=1');
 });

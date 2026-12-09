@@ -13,7 +13,7 @@
     </div>
     <div class="card">
       <h2>Add a location</h2>
-      <%- include('_location-form', { action: '/admin/locations', form, submitLabel: 'Add location', withPuzzle: true, kinds, limits }) %>
+      <%- include('_location-form', { action: '/admin/locations', form, submitLabel: 'Add location', withPuzzle: true, kinds, limits, teams, bank }) %>
     </div>
   </div>
 
@@ -24,7 +24,7 @@
     <% } else { %>
     <div class="scroll">
       <table>
-        <thead><tr><th>#</th><th>Location</th><th>Coordinates</th><th>Radius</th><th>Question</th><th>Dips</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Location</th><th>Coordinates</th><th>Radius</th><th>Teams</th><th>Question</th><th>Dips</th><th>Status</th><th></th></tr></thead>
         <tbody>
         <% locations.forEach((l, i) => { %>
           <tr>
@@ -32,13 +32,14 @@
             <td><b><%= l.name %></b></td>
             <td class="small"><%= l.latitude.toFixed(5) %>, <%= l.longitude.toFixed(5) %></td>
             <td><%= l.radius_m %> m</td>
+            <td class="small"><%= l.team_names || 'All teams' %></td>
             <td>
               <% if (l.puzzle_id) { %>
                 <span class="pill dark"><%= kinds[l.puzzle_kind] ? kinds[l.puzzle_kind].label : 'Puzzle' %></span>
                 <a class="small" href="/admin/questions/<%= l.puzzle_id %>/edit">Edit</a>
               <% } else { %>
                 <span class="pill">Plain dip</span>
-                <button type="button" class="link-btn small" data-add-puzzle="<%= l.id %>">+ Add question</button>
+                <a class="small" href="/admin/locations/<%= l.id %>/edit">Pick a question</a>
               <% } %>
             </td>
             <td><%= l.dips %></td>
@@ -48,7 +49,7 @@
               <form action="/admin/locations/<%= l.id %>/toggle" method="POST" class="inline">
                 <button class="btn btn-sm btn-ghost"><%= l.is_active ? 'Deactivate' : 'Activate' %></button>
               </form>
-              <form action="/admin/locations/<%= l.id %>/delete" method="POST" class="inline" data-confirm="Delete <%= l.name %>? Its questions and any dips there will be removed.">
+              <form action="/admin/locations/<%= l.id %>/delete" method="POST" class="inline" data-confirm="Delete <%= l.name %>? Any dips there will be removed. Its question goes back to the question bank.">
                 <button class="btn btn-sm btn-danger-ghost">Delete</button>
               </form>
             </td>

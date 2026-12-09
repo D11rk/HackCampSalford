@@ -12,13 +12,13 @@
     <div class="stack">
       <div class="card">
         <h2>Details</h2>
-        <%- include('_location-form', { action: '/admin/locations/' + location.id, form, submitLabel: 'Save location' }) %>
+        <%- include('_location-form', { action: '/admin/locations/' + location.id, form, submitLabel: 'Save location', kinds, teams, bank }) %>
       </div>
       <div class="card">
         <h2>Question</h2>
         <% if (!questions.length) { %>
-          <p class="empty">No question &mdash; this is a plain dip (players just press Dip).</p>
-          <button type="button" class="btn btn-sm mt" data-add-puzzle="<%= location.id %>">+ Add question</button>
+          <p class="empty">No question &mdash; this is a plain dip (players just press Dip). Pick one from the bank in the form, or:</p>
+          <button type="button" class="btn btn-sm mt" data-add-puzzle="<%= location.id %>">+ Write a new question</button>
         <% } else { %>
           <ul class="member-list">
             <% questions.forEach(q => { %>

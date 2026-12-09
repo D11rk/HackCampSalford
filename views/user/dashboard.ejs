@@ -87,10 +87,15 @@
           <p class="empty">Not set yet.</p>
         <% } %>
         <% if (endPoints.length) { %>
-          <p class="small muted">When you're done, return to <b><%= endPoints.map(p => p.name).join('</b> or <b>') %></b> to complete the event.</p>
+          <p class="small muted">When every location is done, return to <b><%= endPoints.map(p => p.name).join('</b> or <b>') %></b> to complete the event.</p>
           <% if (!team.finished_at && event.status !== 'ended') { %>
-            <button type="button" class="btn btn-block btn-dark" id="finish-btn" data-confirm-text="Complete the event now? Your team can't log any more dips after this.">Complete event</button>
-            <p class="small" id="finish-msg" role="status"></p>
+            <% if (allDone || progress.total === 0) { %>
+              <button type="button" class="btn btn-block btn-dark" id="finish-btn" data-confirm-text="Complete the event now? Your team can't log any more dips after this.">Complete event</button>
+              <p class="small" id="finish-msg" role="status"></p>
+            <% } else { %>
+              <button type="button" class="btn btn-block btn-dark" disabled>Complete event</button>
+              <p class="small muted">Unlocks when your team has done all <%= progress.total %> locations (<%= progress.total - progress.dips %> to go).</p>
+            <% } %>
           <% } %>
         <% } %>
       </div>
@@ -387,6 +392,7 @@
     const r = await post('/user/locations/' + id + '/answer', payload);
     if (r.ok || r.state === 'done') {
       canLeave = true;
+      if (r.allDone && navigator.vibrate) navigator.vibrate([300, 150, 300]); // buzz: time to head back
       const title = !r.ok ? 'Already done' : r.puzzle ? 'Answer saved &#10003;' : 'Dipped &#10003;';
       const home = r.allDone
         ? '<p class="go-home small-go"><b>That was the last one! Head back to ' + esc(r.homebase || 'your homebase') + '</b> and press Complete event when you get there.</p>'

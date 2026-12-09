@@ -1,5 +1,11 @@
-<%# Shared add/edit form for a dip location. Needs: action, form, submitLabel.
-     Optional: withPuzzle (show the "add a puzzle" part - used when adding), kinds, limits %>
+<%# Shared add/edit form for a dip location. Needs: action, form, submitLabel, teams, bank, kinds.
+     Optional: withPuzzle (allow writing a new question right here - used when adding), limits %>
+<%
+  const ticked = new Set([].concat(form.team_ids || []).map(String));
+  const picked = form.question_id == null ? '' : String(form.question_id);
+  const thisLocation = form.id ? String(form.id) : null;
+  const short = (t) => (t.length > 60 ? t.slice(0, 60) + '…' : t);
+%>
 <form action="<%= action %>" method="POST">
   <label for="name">Location name</label>
   <input id="name" name="name" placeholder="e.g. Riverside Car Park" value="<%= form.name || '' %>" required>
@@ -19,12 +25,42 @@
   <p class="hint">Players must be within this distance to dip. The brief says 15 m; phone GPS is often only accurate to 5&ndash;20 m.</p>
   <label class="check"><input type="checkbox" name="is_active" value="1" <%= form.is_active == 1 || form.is_active === '1' ? 'checked' : '' %>> Active (visible to players)</label>
 
-  <% if (typeof withPuzzle !== 'undefined' && withPuzzle) { %>
-    <div class="puzzle-box">
-      <label class="check puzzle-switch"><input type="checkbox" name="add_puzzle" value="1" data-puzzle-toggle <%= form.add_puzzle === '1' ? 'checked' : '' %>> <b>Add a question to this location</b></label>
-      <p class="hint" style="margin-top:0">Leave this off for a plain dip (players just press Dip).</p>
+  <fieldset class="team-picker">
+    <legend>Which teams dip here?</legend>
+    <% if (!teams.length) { %>
+      <p class="hint">No teams yet, so this location is for every team.</p>
+    <% } else { %>
+      <div class="check-grid">
+        <% teams.forEach(t => { %>
+          <label class="check"><input type="checkbox" name="team_ids" value="<%= t.id %>" <%= ticked.has(String(t.id)) ? 'checked' : '' %>> <%= t.name %></label>
+        <% }) %>
+      </div>
+      <p class="hint">Leave them all unticked and <b>every team</b> dips here. A team only sees its own locations and must do all of them before it can finish.</p>
+    <% } %>
+  </fieldset>
+
+  <div class="puzzle-box">
+    <label for="question_id-<%= thisLocation || 'new' %>"><b>Question at this location</b></label>
+    <select id="question_id-<%= thisLocation || 'new' %>" name="question_id" data-puzzle-toggle>
+      <option value="">No question (plain dip &ndash; players just press Dip)</option>
+      <% if (typeof withPuzzle !== 'undefined' && withPuzzle) { %>
+        <option value="new" <%= picked === 'new' ? 'selected' : '' %>>+ Write a new question now</option>
+      <% } %>
+      <% if (bank.length) { %>
+        <optgroup label="From the question bank">
+          <% bank.forEach(q => {
+               const usedElsewhere = q.dip_location_id && String(q.dip_location_id) !== thisLocation; %>
+            <option value="<%= q.id %>" <%= picked === String(q.id) ? 'selected' : '' %> <%= usedElsewhere ? 'disabled' : '' %>>
+              <%= kinds[q.kind] ? kinds[q.kind].label : 'Question' %>: <%= short(q.question_text) %><%= usedElsewhere ? ' (used at ' + q.location + ')' : '' %>
+            </option>
+          <% }) %>
+        </optgroup>
+      <% } %>
+    </select>
+    <p class="hint">Pick a question from the <a href="/admin/questions">question bank</a>. Each question can be used at one location.</p>
+    <% if (typeof withPuzzle !== 'undefined' && withPuzzle) { %>
       <%- include('_puzzle-fields', { form, kinds, limits, pid: 'lp' }) %>
-    </div>
-  <% } %>
+    <% } %>
+  </div>
   <button class="btn btn-block mt"><%= submitLabel %></button>
 </form>

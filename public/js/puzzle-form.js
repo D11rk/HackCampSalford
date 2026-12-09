@@ -1,13 +1,15 @@
 // Makes the admin puzzle form interactive:
 //  - shows only the fields for the chosen puzzle type (hidden ones are disabled so they aren't sent)
 //  - "+ Add another answer/item" and the x buttons, keeping field names numbered 0, 1, 2...
-//  - an optional on/off switch (data-puzzle-toggle) for the puzzle part of the Add location form
+//  - an optional switch (data-puzzle-toggle) for the puzzle part of the Add location form:
+//    a checkbox, or the question picker (the fields show when "Write a new question" is chosen)
 (function () {
   function setup(box) {
     const toggle = box.closest('form') && box.closest('form').querySelector('[data-puzzle-toggle]');
 
     function enabled() {
-      return !toggle || toggle.checked;
+      if (!toggle) return true;
+      return toggle.type === 'checkbox' ? toggle.checked : toggle.value === 'new';
     }
 
     function refresh() {

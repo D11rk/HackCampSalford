@@ -37,9 +37,20 @@ CREATE TABLE IF NOT EXISTS dip_locations (
   is_active INTEGER NOT NULL DEFAULT 1
 );
 
+-- Which teams a location is for. No rows for a location = every team can dip it.
+CREATE TABLE IF NOT EXISTS location_teams (
+  dip_location_id INTEGER NOT NULL,
+  team_id INTEGER NOT NULL,
+  PRIMARY KEY (dip_location_id, team_id),
+  FOREIGN KEY (dip_location_id) REFERENCES dip_locations(id) ON DELETE CASCADE,
+  FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
+);
+
+-- The question bank. A question is used at one location (dip_location_id), or is
+-- NULL = waiting in the bank to be picked when making or editing a location.
 CREATE TABLE IF NOT EXISTS questions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  dip_location_id INTEGER NOT NULL,
+  dip_location_id INTEGER,
   type TEXT NOT NULL CHECK (type IN ('question','puzzle')) DEFAULT 'question',
   -- Puzzle type: choice (multiple choice), text (type the answer), scramble (unscramble a word),
   -- order (put items in the right order), code (set a number lock)
@@ -47,7 +58,7 @@ CREATE TABLE IF NOT EXISTS questions (
   question_text TEXT NOT NULL,
   correct_answer TEXT NOT NULL, -- the answer for text / scramble / code puzzles
   points INTEGER NOT NULL DEFAULT 10,
-  FOREIGN KEY (dip_location_id) REFERENCES dip_locations(id) ON DELETE CASCADE
+  FOREIGN KEY (dip_location_id) REFERENCES dip_locations(id) ON DELETE SET NULL -- deleting a location puts its question back in the bank
 );
 
 -- choice puzzles: the options (is_correct marks the right one)
@@ -149,6 +160,7 @@ CREATE TABLE IF NOT EXISTS match_teams (
   finish TEXT,
   members INTEGER NOT NULL DEFAULT 0,
   finished_at TEXT,
+  total_locations INTEGER, -- how many locations this team had to dip
   FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE
 );
 
