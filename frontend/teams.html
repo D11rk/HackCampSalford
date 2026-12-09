@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Manage Teams</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="admin-dashboard.html">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li>
+                    <a href="users.html">Users</a>
+                </li>
+
+                <li>
+                    <a href="teams.html"
+                       class="active"
+                       aria-current="page">
+                        Teams
+                    </a>
+                </li>
+
+                <li>
+                    <a href="checkpoints.html">
+                        Locations
+                    </a>
+                </li>
+
+                <li>
+                    <a href="rankings.html">
+                        Rankings
+                    </a>
+                </li>
+
+                <li>
+                    <button id="logout-button"
+                            type="button"
+                            class="btn btn-outline"
+                            disabled>
+
+                        Log out
+
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- Team Management -->
+
+    <main class="dashboard">
+
+        <div class="container">
+
+            <!-- Page Header -->
+
+            <section class="dashboard-header">
+
+                <a href="admin-dashboard.html">
+
+                    &larr; Back to Dashboard
+
+                </a>
+
+                <p class="eyebrow"
+                   style="margin-top: 20px;">
+
+                    Administrator Control Panel
+
+                </p>
+
+                <h1>Manage Teams</h1>
+
+                <p>
+
+                    Create challenge teams, manage
+                    contestant memberships and
+                    monitor team performance.
+
+                </p>
+
+            </section>
+
+            <!-- Prototype Notice -->
+
+            <div class="alert alert-info"
+                 role="status">
+
+                Frontend preview: team management
+                is not yet connected to live event data.
+
+            </div>
+
+            <!-- Team Statistics -->
+
+            <section class="stats-grid"
+                     aria-label="Team statistics">
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Total Teams
+                    </p>
+
+                    <div id="total-teams"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Assigned Contestants
+                    </p>
+
+                    <div id="assigned-contestants"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Unassigned Contestants
+                    </p>
+
+                    <div id="unassigned-contestants"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Completed Teams
+                    </p>
+
+                    <div id="completed-teams"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Create Team -->
+
+            <section class="card">
+
+                <h2>Create a New Team</h2>
+
+                <p>
+
+                    Create a team that contestants
+                    can select when joining the challenge.
+
+                </p>
+
+                <form id="create-team-form"
+                      method="post">
+
+                    <div class="form-group">
+
+                        <label for="team-name">
+                            Team Name
+                        </label>
+
+                        <input type="text"
+                               id="team-name"
+                               name="teamName"
+                               placeholder="Enter team name"
+                               maxlength="100"
+                               disabled
+                               required>
+
+                        <p class="form-help">
+
+                            Each team must have a unique name.
+
+                        </p>
+
+                    </div>
+
+                    <button id="create-team-button"
+                            type="submit"
+                            class="btn btn-primary"
+                            disabled>
+
+                        Create Team
+
+                    </button>
+
+                </form>
+
+                <div id="create-team-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+            </section>
+
+            <!-- Existing Teams -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Registered Teams</h2>
+
+                    <button id="refresh-teams"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Refresh Teams
+
+                    </button>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="team-search">
+                        Search Teams
+                    </label>
+
+                    <input type="search"
+                           id="team-search"
+                           placeholder="Search by team name"
+                           maxlength="100"
+                           disabled>
+
+                </div>
+
+                <div id="teams-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">
+                                    Team Name
+                                </th>
+
+                                <th scope="col">
+                                    Members
+                                </th>
+
+                                <th scope="col">
+                                    Completed Dips
+                                </th>
+
+                                <th scope="col">
+                                    Progress
+                                </th>
+
+                                <th scope="col">
+                                    Created
+                                </th>
+
+                                <th scope="col">
+                                    Actions
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="teams-table">
+
+                            <tr>
+
+                                <td colspan="6"
+                                    class="empty-state">
+
+                                    Waiting for team data.
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- Team Details -->
+
+            <section id="team-details-section"
+                     class="card hidden">
+
+                <div class="page-header">
+
+                    <h2 id="selected-team-name">
+
+                        Team Details
+
+                    </h2>
+
+                    <button id="close-team-details"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Close
+
+                    </button>
+
+                </div>
+
+                <input type="hidden"
+                       id="selected-team-id">
+
+                <div class="stats-grid">
+
+                    <article class="stat-card">
+
+                        <p class="stat-label">
+                            Team Members
+                        </p>
+
+                        <div id="selected-team-members"
+                             class="stat-value">
+
+                            --
+
+                        </div>
+
+                    </article>
+
+                    <article class="stat-card">
+
+                        <p class="stat-label">
+                            Completed Checkpoints
+                        </p>
+
+                        <div id="selected-team-dips"
+                             class="stat-value">
+
+                            --
+
+                        </div>
+
+                    </article>
+
+                    <article class="stat-card">
+
+                        <p class="stat-label">
+                            Remaining Checkpoints
+                        </p>
+
+                        <div id="selected-team-remaining"
+                             class="stat-value">
+
+                            --
+
+                        </div>
+
+                    </article>
+
+                </div>
+
+                <!-- Team Progress -->
+
+                <div class="page-header">
+
+                    <h3>Checkpoint Progress</h3>
+
+                    <span id="team-progress-percentage"
+                          class="text-primary">
+
+                        --
+
+                    </span>
+
+                </div>
+
+                <div id="selected-team-progress"
+                     class="progress-bar"
+                     role="progressbar"
+                     aria-label="Selected team progress"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+
+                    <div id="team-progress-fill"
+                         class="progress-fill">
+                    </div>
+
+                </div>
+
+                <!-- Team Members -->
+
+                <h3 style="margin-top: 25px;">
+
+                    Team Members
+
+                </h3>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">
+                                    Contestant
+                                </th>
+
+                                <th scope="col">
+                                    Joined
+                                </th>
+
+                                <th scope="col">
+                                    Actions
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="team-members-table">
+
+                            <tr>
+
+                                <td colspan="3"
+                                    class="empty-state">
+
+                                    No team selected.
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- Assign Contestant -->
+
+                <h3 style="margin-top: 25px;">
+
+                    Assign Contestant
+
+                </h3>
+
+                <form id="assign-member-form"
+                      method="post">
+
+                    <div class="form-group">
+
+                        <label for="contestant-select">
+                            Select Contestant
+                        </label>
+
+                        <select id="contestant-select"
+                                name="contestantId"
+                                disabled
+                                required>
+
+                            <option value="">
+
+                                Waiting for available contestants
+
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <button id="assign-member-button"
+                            type="submit"
+                            class="btn btn-primary"
+                            disabled>
+
+                        Add Contestant
+
+                    </button>
+
+                </form>
+
+                <div id="member-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+                <!-- Delete Team -->
+
+                <div style="margin-top: 25px;">
+
+                    <h3>Remove Team</h3>
+
+                    <p class="form-help">
+
+                        Only empty teams without
+                        recorded event activity should
+                        be eligible for deletion.
+
+                    </p>
+
+                    <button id="delete-team-button"
+                            type="button"
+                            class="btn btn-danger"
+                            disabled>
+
+                        Delete Team
+
+                    </button>
+
+                </div>
+
+            </section>
+
+            <!-- Team Management Guidance -->
+
+            <section class="card">
+
+                <h2>Team Management Guidance</h2>
+
+                <p>
+
+                    Every contestant should belong
+                    to only one team at a time.
+
+                </p>
+
+                <p>
+
+                    Team names must be unique to
+                    prevent confusion during the event.
+
+                </p>
+
+                <p>
+
+                    Team membership changes should
+                    be restricted during an active event
+                    to protect the accuracy of results.
+
+                </p>
+
+                <p>
+
+                    Teams with existing dipping records
+                    must be preserved for event reporting.
+
+                </p>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- Prevents submission before backend integration -->
+
+    <script>
+
+        document.querySelectorAll("form")
+            .forEach(function (form) {
+
+                form.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        event.preventDefault();
+
+                    }
+                );
+
+            });
+
+    </script>
+
+</body>
+
+</html>
