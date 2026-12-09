@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Login</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+      <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+                <li>
+                    <a href="index.html">Home</a>
+                </li>
+
+                <li>
+                    <a href="map.html">GPS Map</a>
+                </li>
+
+                <li>
+                    <a href="rules.html">Rules</a>
+                </li>
+
+                <li>
+                    <a href="register.html"
+                       class="btn btn-primary">
+                        Register
+                    </a>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- Login Section -->
+
+    <main class="auth-page">
+
+        <section class="auth-card">
+
+            <div class="text-center">
+
+                <img src="assets/logo.svg"
+                     alt="Dip Radius"
+                     width="64"
+                     height="64">
+
+                <h1>Welcome back</h1>
+
+                <p class="auth-description">
+                    Log in to your Dip Radius account
+                    to continue your adventure.
+                </p>
+
+            </div>
+
+            <!-- Authentication Messages -->
+
+            <div id="login-message"
+                 class="alert alert-error hidden"
+                 role="alert">
+            </div>
+
+            <!-- Login Form -->
+
+            <form id="login-form" method="post">
+
+                <div class="form-group">
+
+                    <label for="email">
+                        Email address
+                    </label>
+
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           placeholder="Enter your email"
+                           autocomplete="email"
+                           required>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="password">
+                        Password
+                    </label>
+
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           required>
+
+                </div>
+
+                <button type="submit"
+                        id="login-button"
+                        class="btn btn-primary btn-block"
+                        disabled>
+
+                    Log in
+
+                </button>
+
+                <p id="login-status"
+                   class="form-help"
+                   role="status">
+
+                    Login will become available when
+                    authentication is connected.
+
+                </p>
+
+            </form>
+
+            <!-- Registration Link -->
+
+            <div class="auth-footer">
+
+                <p>
+                    Don't have an account?
+
+                    <a href="register.html">
+                        Register here
+                    </a>
+                </p>
+
+                <a href="index.html">
+                    &larr; Back to home
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- Prevents submission until authentication is ready -->
+
+    <script>
+
+        document.getElementById("login-form")
+            .addEventListener("submit", function (event) {
+
+                event.preventDefault();
+
+            });
+
+    </script>
+
+</body>
+
+</html>
