@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Contestant Dashboard</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="player-dashboard.html"
+                       class="active"
+                       aria-current="page">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li>
+                    <a href="map.html">GPS Map</a>
+                </li>
+
+                <li>
+                    <a href="rankings.html">Rankings</a>
+                </li>
+
+                <li>
+                    <a href="rules.html">Rules</a>
+                </li>
+
+                <li>
+                    <button id="logout-button"
+                            type="button"
+                            class="btn btn-outline"
+                            disabled>
+                        Log out
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- Contestant Dashboard -->
+
+    <main class="dashboard">
+
+        <div class="container">
+
+            <!-- Welcome Section -->
+
+            <section class="dashboard-header">
+
+                <p class="eyebrow">
+                    Contestant Dashboard
+                </p>
+
+                <h1>
+                    Welcome,
+                    <span id="contestant-name">
+                        Adventurer
+                    </span>!
+                </h1>
+
+                <p>
+                    Track your progress, discover
+                    checkpoints and complete the
+                    UK Challenge with your team.
+                </p>
+
+            </section>
+
+            <!-- Prototype Notice -->
+
+            <div class="alert alert-info" role="status">
+
+                Frontend Preview: live event data and
+                account authentication are not yet
+                connected. The GPS Map is available
+                for demonstration testing.
+
+            </div>
+
+            <!-- Contestant Statistics -->
+
+            <section class="stats-grid"
+                     aria-label="Contestant statistics">
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Your Team
+                    </p>
+
+                    <div id="current-team"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Completed Dips
+                    </p>
+
+                    <div id="completed-dips"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Remaining Checkpoints
+                    </p>
+
+                    <div id="remaining-checkpoints"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Team Ranking
+                    </p>
+
+                    <div id="team-ranking"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Team Selection -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Your Team</h2>
+
+                    <span id="team-status"
+                          class="badge badge-neutral">
+
+                        Not connected
+
+                    </span>
+
+                </div>
+
+                <p>
+                    Select your assigned team before
+                    participating in the event.
+                </p>
+
+                <form id="team-selection-form"
+                      method="post">
+
+                    <div class="form-group">
+
+                        <label for="team-select">
+                            Select Team
+                        </label>
+
+                        <select id="team-select"
+                                name="teamId"
+                                disabled
+                                required>
+
+                            <option value="">
+                                Waiting for available teams
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <button id="join-team-button"
+                            type="submit"
+                            class="btn btn-primary"
+                            disabled>
+
+                        Join Team
+
+                    </button>
+
+                </form>
+
+                <div id="team-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+            </section>
+
+            <!-- Event Timer -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Event Timer</h2>
+
+                    <span id="event-status"
+                          class="badge badge-neutral">
+
+                        Not connected
+
+                    </span>
+
+                </div>
+
+                <div class="timer">
+
+                    <p class="timer-label">
+                        Elapsed Event Time
+                    </p>
+
+                    <div id="event-timer"
+                         class="timer-value">
+
+                        00:00:00
+
+                    </div>
+
+                </div>
+
+                <p class="form-help">
+
+                    The timer will begin when the
+                    event organiser starts the challenge.
+
+                </p>
+
+            </section>
+
+            <!-- Team Progress -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Team Progress</h2>
+
+                    <span id="progress-percentage"
+                          class="text-primary">
+
+                        --
+
+                    </span>
+
+                </div>
+
+                <div id="team-progress"
+                     class="progress-bar"
+                     role="progressbar"
+                     aria-label="Team checkpoint progress"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+
+                    <div id="progress-fill"
+                         class="progress-fill">
+                    </div>
+
+                </div>
+
+                <p id="progress-description"
+                   class="text-muted">
+
+                    Waiting for event information.
+
+                </p>
+
+            </section>
+
+            <!-- GPS Navigation and Next Checkpoint -->
+
+            <div class="player-grid">
+
+                <section class="card">
+
+                    <h2>GPS Navigation</h2>
+
+                    <div class="gps-status">
+
+                        <span id="gps-status-dot"
+                              class="status-dot">
+                        </span>
+
+                        <span id="gps-status">
+
+                            Open the GPS Map to enable
+                            location tracking.
+
+                        </span>
+
+                    </div>
+
+                    <p>
+                        Use the interactive map to
+                        locate checkpoints and navigate
+                        towards dipping locations.
+                    </p>
+
+                    <p>
+                        You must be within 15 metres
+                        of a checkpoint to unlock its
+                        dipping action, subject to
+                        sufficient GPS accuracy.
+                    </p>
+
+                    <a href="map.html"
+                       class="btn btn-primary btn-block">
+
+                        Open Live GPS Map &rarr;
+
+                    </a>
+
+                </section>
+
+                <section class="card">
+
+                    <h2>Next Checkpoint</h2>
+
+                    <p id="checkpoint-name"
+                       class="text-muted">
+
+                        No checkpoint selected.
+
+                    </p>
+
+                    <div class="distance-display">
+
+                        <div id="checkpoint-distance"
+                             class="distance-value">
+
+                            --
+
+                        </div>
+
+                        <p>Metres away</p>
+
+                    </div>
+
+                    <div id="range-status"
+                         class="alert alert-info">
+
+                        Open the GPS Map to locate
+                        your nearest checkpoint.
+
+                    </div>
+
+                    <a href="map.html"
+                       class="btn btn-secondary btn-block">
+
+                        Find Checkpoint
+
+                    </a>
+
+                </section>
+
+            </div>
+
+            <!-- Checkpoint Puzzle -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Checkpoint Challenge</h2>
+
+                    <span class="badge badge-neutral">
+
+                        Locked
+
+                    </span>
+
+                </div>
+
+                <div id="puzzle-locked"
+                     class="empty-state">
+
+                    <h3>No active puzzle</h3>
+
+                    <p>
+                        Approach a checkpoint containing
+                        a puzzle to unlock its question.
+                    </p>
+
+                </div>
+
+                <div id="puzzle-container"
+                     class="puzzle-card hidden">
+
+                    <h3 id="puzzle-question">
+
+                        Puzzle Question
+
+                    </h3>
+
+                    <form id="puzzle-form"
+                          method="post">
+
+                        <fieldset style="border: 0;">
+
+                            <legend>
+                                Select your answer
+                            </legend>
+
+                            <div id="puzzle-answers">
+                            </div>
+
+                        </fieldset>
+
+                        <button id="submit-answer-button"
+                                type="submit"
+                                class="btn btn-primary btn-block"
+                                disabled>
+
+                            Submit Answer
+
+                        </button>
+
+                    </form>
+
+                    <div id="puzzle-message"
+                         class="alert hidden"
+                         role="status">
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Completed Checkpoints -->
+
+            <section class="card">
+
+                <h2>Completed Checkpoints</h2>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+                                <th scope="col">
+                                    Checkpoint
+                                </th>
+
+                                <th scope="col">
+                                    Completed By
+                                </th>
+
+                                <th scope="col">
+                                    Time
+                                </th>
+
+                                <th scope="col">
+                                    Status
+                                </th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="completed-checkpoints-table">
+
+                            <tr>
+
+                                <td colspan="4"
+                                    class="empty-state">
+
+                                    Waiting for dipping records.
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- Home Base -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Return to Home Base</h2>
+
+                    <span id="homebase-status"
+                          class="badge badge-neutral">
+
+                        Not connected
+
+                    </span>
+
+                </div>
+
+                <p>
+                    Return to the designated finishing
+                    location to complete your team's
+                    event and record your finishing time.
+                </p>
+
+                <div class="distance-display">
+
+                    <div id="homebase-distance"
+                         class="distance-value">
+
+                        --
+
+                    </div>
+
+                    <p>Metres from Home Base</p>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <a href="map.html"
+                       class="btn btn-secondary">
+
+                        Locate Home Base
+
+                    </a>
+
+                    <button id="finish-event-button"
+                            type="button"
+                            class="btn btn-success"
+                            disabled>
+
+                        Complete Event
+
+                    </button>
+
+                </div>
+
+                <div id="finish-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- Prevents form submission before integration -->
+
+    <script>
+
+        document.querySelectorAll("form")
+            .forEach(function (form) {
+
+                form.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        event.preventDefault();
+
+                    }
+                );
+
+            });
+
+    </script>
+
+</body>
+
+</html>
