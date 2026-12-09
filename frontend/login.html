@@ -8,7 +8,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Dip Radius | Login</title>
+    <title>Dip Radius | Log In</title>
 
     <link rel="stylesheet" href="css/style.css">
 
@@ -24,7 +24,7 @@
 
     <header class="navbar">
 
-      <nav class="nav-container"
+        <nav class="nav-container"
              aria-label="Main navigation">
 
             <a href="index.html" class="brand">
@@ -39,6 +39,7 @@
             </a>
 
             <ul class="nav-links">
+
                 <li>
                     <a href="index.html">Home</a>
                 </li>
@@ -54,7 +55,9 @@
                 <li>
                     <a href="register.html"
                        class="btn btn-primary">
+
                         Register
+
                     </a>
                 </li>
 
@@ -73,41 +76,42 @@
             <div class="text-center">
 
                 <img src="assets/logo.svg"
-                     alt="Dip Radius"
-                     width="64"
-                     height="64">
+                     alt=""
+                     width="80"
+                     height="80">
+
+                <p class="eyebrow">
+                    Radius Telematics UK Challenge
+                </p>
 
                 <h1>Welcome back</h1>
 
                 <p class="auth-description">
+
                     Log in to your Dip Radius account
-                    to continue your adventure.
+                    and continue your adventure.
+
                 </p>
 
             </div>
 
-            <!-- Authentication Messages -->
-
-            <div id="login-message"
-                 class="alert alert-error hidden"
-                 role="alert">
-            </div>
-
             <!-- Login Form -->
 
-            <form id="login-form" method="post">
+            <form id="login-form"
+                  method="post">
 
                 <div class="form-group">
 
                     <label for="email">
-                        Email address
+                        Email Address
                     </label>
 
                     <input type="email"
                            id="email"
                            name="email"
-                           placeholder="Enter your email"
+                           placeholder="Enter your email address"
                            autocomplete="email"
+                           maxlength="254"
                            required>
 
                 </div>
@@ -127,8 +131,17 @@
 
                 </div>
 
-                <button type="submit"
-                        id="login-button"
+                <!-- Login Message -->
+
+                <div id="login-message"
+                     class="alert hidden"
+                     role="alert">
+                </div>
+
+                <!-- Submit Button -->
+
+                <button id="login-button"
+                        type="submit"
                         class="btn btn-primary btn-block"
                         disabled>
 
@@ -137,11 +150,10 @@
                 </button>
 
                 <p id="login-status"
-                   class="form-help"
+                   class="form-help text-center"
                    role="status">
 
-                    Login will become available when
-                    authentication is connected.
+                    Authentication is not yet connected.
 
                 </p>
 
@@ -152,16 +164,26 @@
             <div class="auth-footer">
 
                 <p>
+
                     Don't have an account?
 
                     <a href="register.html">
-                        Register here
+
+                        Create an account
+
                     </a>
+
                 </p>
 
-                <a href="index.html">
-                    &larr; Back to home
-                </a>
+                <p>
+
+                    <a href="index.html">
+
+                        &larr; Return to Home
+
+                    </a>
+
+                </p>
 
             </div>
 
@@ -199,17 +221,10 @@
 
     </footer>
 
-    <!-- Prevents submission until authentication is ready -->
+    <!-- Authentication Controller -->
 
-    <script>
-
-        document.getElementById("login-form")
-            .addEventListener("submit", function (event) {
-
-                event.preventDefault();
-
-            });
-
+    <script type="module"
+            src="src/controllers/auth.js">
     </script>
 
 </body>
