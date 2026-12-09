@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Manage Dipping Locations</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="admin-dashboard.html">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li>
+                    <a href="teams.html">Teams</a>
+                </li>
+
+                <li>
+                    <a href="checkpoints.html"
+                       class="active"
+                       aria-current="page">
+                        Locations
+                    </a>
+                </li>
+
+                <li>
+                    <a href="puzzles.html">Puzzles</a>
+                </li>
+
+                <li>
+                    <a href="homebase.html">Home Base</a>
+                </li>
+
+                <li>
+                    <button id="logout-button"
+                            type="button"
+                            class="btn btn-outline"
+                            disabled>
+                        Log out
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- Checkpoint Management -->
+
+    <main class="dashboard">
+
+        <div class="container">
+
+            <!-- Page Header -->
+
+            <section class="dashboard-header">
+
+                <a href="admin-dashboard.html">
+                    &larr; Back to Dashboard
+                </a>
+
+                <p class="eyebrow"
+                   style="margin-top: 20px;">
+                    Administrator Control Panel
+                </p>
+
+                <h1>Manage Dipping Locations</h1>
+
+                <p>
+                    Create GPS checkpoints, configure
+                    the challenge course and manage
+                    dipping locations.
+                </p>
+
+            </section>
+
+            <!-- Prototype Notice -->
+
+            <div class="alert alert-info"
+                 role="status">
+
+                Frontend preview: checkpoint management
+                is not yet connected to live event data.
+                The demonstration GPS Map remains available.
+
+            </div>
+
+            <!-- Checkpoint Statistics -->
+
+            <section class="stats-grid"
+                     aria-label="Checkpoint statistics">
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Total Checkpoints
+                    </p>
+
+                    <div id="total-checkpoints"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Standard Dipping Locations
+                    </p>
+
+                    <div id="standard-checkpoints"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Puzzle Checkpoints
+                    </p>
+
+                    <div id="puzzle-checkpoints"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Dipping Radius
+                    </p>
+
+                    <div id="dipping-radius"
+                         class="stat-value">
+                        15m
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Create Checkpoint -->
+
+            <section class="card">
+
+                <h2>Create a Dipping Location</h2>
+
+                <p>
+                    Enter a checkpoint name and its
+                    geographical coordinates.
+                </p>
+
+                <form id="create-checkpoint-form"
+                      method="post">
+
+                    <div class="form-group">
+
+                        <label for="checkpoint-name">
+                            Checkpoint Name
+                        </label>
+
+                        <input type="text"
+                               id="checkpoint-name"
+                               name="checkpointName"
+                               placeholder="Enter checkpoint name"
+                               maxlength="100"
+                               disabled
+                               required>
+
+                    </div>
+
+                    <div class="form-row">
+
+                        <div class="form-group">
+
+                            <label for="latitude">
+                                Latitude
+                            </label>
+
+                            <input type="number"
+                                   id="latitude"
+                                   name="latitude"
+                                   placeholder="53.483000"
+                                   min="-90"
+                                   max="90"
+                                   step="any"
+                                   disabled
+                                   required>
+
+                            <p class="form-help">
+                                Between -90 and 90.
+                            </p>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="longitude">
+                                Longitude
+                            </label>
+
+                            <input type="number"
+                                   id="longitude"
+                                   name="longitude"
+                                   placeholder="-2.270000"
+                                   min="-180"
+                                   max="180"
+                                   step="any"
+                                   disabled
+                                   required>
+
+                            <p class="form-help">
+                                Between -180 and 180.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <!-- GPS Coordinate Selection -->
+
+                    <div class="form-actions">
+
+                        <button id="use-current-location"
+                                type="button"
+                                class="btn btn-secondary"
+                                disabled>
+
+                            Use Current GPS Location
+
+                        </button>
+
+                        <a href="map.html"
+                           class="btn btn-outline">
+
+                            Open GPS Map
+
+                        </a>
+
+                    </div>
+
+                    <div id="gps-message"
+                         class="alert hidden"
+                         role="status">
+                    </div>
+
+                    <!-- Dipping Radius -->
+
+                    <div class="form-group">
+
+                        <label for="checkpoint-radius">
+                            Dipping Radius (Metres)
+                        </label>
+
+                        <input type="number"
+                               id="checkpoint-radius"
+                               value="15"
+                               readonly>
+
+                        <p class="form-help">
+
+                            Contestants must be within
+                            15 metres of the checkpoint,
+                            subject to sufficient GPS accuracy.
+
+                        </p>
+
+                    </div>
+
+                    <button id="create-checkpoint-button"
+                            type="submit"
+                            class="btn btn-primary"
+                            disabled>
+
+                        Create Checkpoint
+
+                    </button>
+
+                </form>
+
+                <div id="create-checkpoint-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+            </section>
+
+            <!-- Course Map -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Challenge Course Map</h2>
+
+                    <a href="map.html"
+                       class="btn btn-primary btn-small">
+
+                        Open Map
+
+                    </a>
+
+                </div>
+
+                <p>
+                    View GPS checkpoints, dipping
+                    boundaries and the designated
+                    Home Base location.
+                </p>
+
+                <div class="empty-state">
+
+                    <img src="assets/logo.svg"
+                         alt=""
+                         width="64"
+                         height="64">
+
+                    <h3>GPS Course Preview</h3>
+
+                    <p>
+                        Open the interactive GPS Map
+                        to view the demonstration course.
+                    </p>
+
+                    <a href="map.html"
+                       class="btn btn-secondary">
+
+                        View Demonstration Course
+
+                    </a>
+
+                </div>
+
+            </section>
+
+            <!-- Registered Checkpoints -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Registered Dipping Locations</h2>
+
+                    <button id="refresh-checkpoints"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Refresh Locations
+
+                    </button>
+
+                </div>
+
+                <!-- Search and Filter -->
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="checkpoint-search">
+                            Search Locations
+                        </label>
+
+                        <input type="search"
+                               id="checkpoint-search"
+                               placeholder="Search by checkpoint name"
+                               maxlength="100"
+                               disabled>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="checkpoint-filter">
+                            Checkpoint Type
+                        </label>
+
+                        <select id="checkpoint-filter"
+                                disabled>
+
+                            <option value="">
+                                All Locations
+                            </option>
+
+                            <option value="standard">
+                                Standard Dip
+                            </option>
+
+                            <option value="puzzle">
+                                Puzzle Checkpoint
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div id="checkpoints-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Latitude</th>
+                                <th scope="col">Longitude</th>
+                                <th scope="col">Radius</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="checkpoints-table">
+
+                            <tr>
+
+                                <td colspan="6"
+                                    class="empty-state">
+
+                                    Waiting for checkpoint data.
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- Edit Checkpoint -->
+
+            <section id="edit-checkpoint-section"
+                     class="card hidden">
+
+                <div class="page-header">
+
+                    <h2>Edit Checkpoint</h2>
+
+                    <button id="cancel-edit-checkpoint"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Cancel
+
+                    </button>
+
+                </div>
+
+                <form id="edit-checkpoint-form"
+                      method="post">
+
+                    <input type="hidden"
+                           id="edit-checkpoint-id"
+                           name="checkpointId">
+
+                    <div class="form-group">
+
+                        <label for="edit-checkpoint-name">
+                            Checkpoint Name
+                        </label>
+
+                        <input type="text"
+                               id="edit-checkpoint-name"
+                               name="checkpointName"
+                               maxlength="100"
+                               disabled
+                               required>
+
+                    </div>
+
+                    <div class="form-row">
+
+                        <div class="form-group">
+
+                            <label for="edit-latitude">
+                                Latitude
+                            </label>
+
+                            <input type="number"
+                                   id="edit-latitude"
+                                   name="latitude"
+                                   min="-90"
+                                   max="90"
+                                   step="any"
+                                   disabled
+                                   required>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="edit-longitude">
+                                Longitude
+                            </label>
+
+                            <input type="number"
+                                   id="edit-longitude"
+                                   name="longitude"
+                                   min="-180"
+                                   max="180"
+                                   step="any"
+                                   disabled
+                                   required>
+
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+
+                        <button id="save-checkpoint-button"
+                                type="submit"
+                                class="btn btn-primary"
+                                disabled>
+
+                            Save Changes
+
+                        </button>
+
+                        <button id="delete-checkpoint-button"
+                                type="button"
+                                class="btn btn-danger"
+                                disabled>
+
+                            Delete Checkpoint
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <div id="edit-checkpoint-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+            </section>
+
+            <!-- Puzzle Management -->
+
+            <section class="card">
+
+                <h2>Checkpoint Puzzles</h2>
+
+                <p>
+
+                    Attach multiple-choice questions
+                    to dipping locations to create
+                    additional challenges for contestants.
+
+                </p>
+
+                <p>
+
+                    Contestants must approach the
+                    checkpoint before accessing
+                    its associated puzzle.
+
+                </p>
+
+                <a href="puzzles.html"
+                   class="btn btn-primary">
+
+                    Manage Questions and Puzzles
+
+                </a>
+
+            </section>
+
+            <!-- Checkpoint Management Guidance -->
+
+            <section class="card">
+
+                <h2>Checkpoint Management Guidance</h2>
+
+                <ul>
+
+                    <li>
+                        Checkpoints must contain valid
+                        latitude and longitude coordinates.
+                    </li>
+
+                    <li>
+                        The dipping radius is fixed
+                        at 15 metres.
+                    </li>
+
+                    <li>
+                        Locations should be safe and
+                        accessible to contestants.
+                    </li>
+
+                    <li>
+                        Checkpoints should not require
+                        contestants to enter restricted
+                        or private property.
+                    </li>
+
+                    <li>
+                        Checkpoint changes should be
+                        restricted during an active event.
+                    </li>
+
+                    <li>
+                        Historical dipping records should
+                        be preserved for event reporting.
+                    </li>
+
+                </ul>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- Prevents submission before backend integration -->
+
+    <script>
+
+        document.querySelectorAll("form")
+            .forEach(function (form) {
+
+                form.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        event.preventDefault();
+
+                    }
+                );
+
+            });
+
+    </script>
+
+</body>
+
+</html>
