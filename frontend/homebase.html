@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Manage Home Base</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="admin-dashboard.html">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li>
+                    <a href="teams.html">Teams</a>
+                </li>
+
+                <li>
+                    <a href="checkpoints.html">
+                        Locations
+                    </a>
+                </li>
+
+                <li>
+                    <a href="puzzles.html">Puzzles</a>
+                </li>
+
+                <li>
+                    <a href="homebase.html"
+                       class="active"
+                       aria-current="page">
+                        Home Base
+                    </a>
+                </li>
+
+                <li>
+                    <button id="logout-button"
+                            type="button"
+                            class="btn btn-outline"
+                            disabled>
+
+                        Log out
+
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- Home Base Management -->
+
+    <main class="dashboard">
+
+        <div class="container">
+
+            <!-- Page Header -->
+
+            <section class="dashboard-header">
+
+                <a href="admin-dashboard.html">
+
+                    &larr; Back to Dashboard
+
+                </a>
+
+                <p class="eyebrow"
+                   style="margin-top: 20px;">
+
+                    Administrator Control Panel
+
+                </p>
+
+                <h1>Manage Home Base</h1>
+
+                <p>
+
+                    Configure the designated finishing
+                    location and monitor teams returning
+                    from the UK Challenge.
+
+                </p>
+
+            </section>
+
+            <!-- Prototype Notice -->
+
+            <div class="alert alert-info"
+                 role="status">
+
+                Frontend preview: Home Base management
+                is not yet connected to live event data.
+
+                The demonstration GPS Map remains available.
+
+            </div>
+
+            <!-- Home Base Statistics -->
+
+            <section class="stats-grid"
+                     aria-label="Home Base statistics">
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Home Base Status
+                    </p>
+
+                    <div id="homebase-status"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Finishing Radius
+                    </p>
+
+                    <div id="finishing-radius"
+                         class="stat-value">
+
+                        15m
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Teams Finished
+                    </p>
+
+                    <div id="finished-teams"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Teams Remaining
+                    </p>
+
+                    <div id="remaining-teams"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Current Home Base -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Current Home Base</h2>
+
+                    <span id="configuration-status"
+                          class="badge badge-neutral">
+
+                        Not connected
+
+                    </span>
+
+                </div>
+
+                <div id="homebase-empty"
+                     class="empty-state">
+
+                    <img src="assets/logo.svg"
+                         alt=""
+                         width="64"
+                         height="64">
+
+                    <h3>Home Base Data Unavailable</h3>
+
+                    <p>
+
+                        Waiting for the configured
+                        finishing location.
+
+                    </p>
+
+                </div>
+
+                <div id="homebase-details"
+                     class="hidden">
+
+                    <h3 id="current-homebase-name">
+
+                        Home Base
+
+                    </h3>
+
+                    <div class="form-row">
+
+                        <div>
+
+                            <p class="text-muted">
+                                Latitude
+                            </p>
+
+                            <p id="current-latitude">
+                                --
+                            </p>
+
+                        </div>
+
+                        <div>
+
+                            <p class="text-muted">
+                                Longitude
+                            </p>
+
+                            <p id="current-longitude">
+                                --
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <p>
+
+                        Finishing radius: 15 metres
+
+                    </p>
+
+                </div>
+
+            </section>
+
+            <!-- Configure Home Base -->
+
+            <section class="card">
+
+                <h2>Configure Home Base</h2>
+
+                <p>
+
+                    Enter the geographical coordinates
+                    of the designated finishing location.
+
+                </p>
+
+                <form id="homebase-form"
+                      method="post">
+
+                    <div class="form-group">
+
+                        <label for="homebase-name">
+                            Location Name
+                        </label>
+
+                        <input type="text"
+                               id="homebase-name"
+                               value="Home Base"
+                               readonly>
+
+                    </div>
+
+                    <div class="form-row">
+
+                        <div class="form-group">
+
+                            <label for="latitude">
+                                Latitude
+                            </label>
+
+                            <input type="number"
+                                   id="latitude"
+                                   name="latitude"
+                                   placeholder="53.483500"
+                                   min="-90"
+                                   max="90"
+                                   step="any"
+                                   disabled
+                                   required>
+
+                            <p class="form-help">
+
+                                Between -90 and 90.
+
+                            </p>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="longitude">
+                                Longitude
+                            </label>
+
+                            <input type="number"
+                                   id="longitude"
+                                   name="longitude"
+                                   placeholder="-2.269000"
+                                   min="-180"
+                                   max="180"
+                                   step="any"
+                                   disabled
+                                   required>
+
+                            <p class="form-help">
+
+                                Between -180 and 180.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <!-- GPS Coordinate Selection -->
+
+                    <div class="form-actions">
+
+                        <button id="use-current-location"
+                                type="button"
+                                class="btn btn-secondary"
+                                disabled>
+
+                            Use Current GPS Location
+
+                        </button>
+
+                        <a href="map.html"
+                           class="btn btn-outline">
+
+                            Open GPS Map
+
+                        </a>
+
+                    </div>
+
+                    <div id="gps-message"
+                         class="alert hidden"
+                         role="status">
+                    </div>
+
+                    <!-- Finishing Radius -->
+
+                    <div class="form-group">
+
+                        <label for="homebase-radius">
+
+                            Finishing Radius (Metres)
+
+                        </label>
+
+                        <input type="number"
+                               id="homebase-radius"
+                               value="15"
+                               readonly>
+
+                        <p class="form-help">
+
+                            Contestants must be within
+                            15 metres of Home Base,
+                            subject to sufficient GPS
+                            accuracy, to complete the event.
+
+                        </p>
+
+                    </div>
+
+                    <div class="form-actions">
+
+                        <button id="save-homebase-button"
+                                type="submit"
+                                class="btn btn-primary"
+                                disabled>
+
+                            Save Home Base
+
+                        </button>
+
+                        <button id="reset-homebase-button"
+                                type="reset"
+                                class="btn btn-secondary"
+                                disabled>
+
+                            Reset Form
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <div id="homebase-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+            </section>
+
+            <!-- Home Base Map -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Home Base Map</h2>
+
+                    <a href="map.html"
+                       class="btn btn-primary btn-small">
+
+                        Open Map
+
+                    </a>
+
+                </div>
+
+                <div class="empty-state">
+
+                    <img src="assets/logo.svg"
+                         alt=""
+                         width="64"
+                         height="64">
+
+                    <h3>Finishing Location Preview</h3>
+
+                    <p>
+
+                        Open the demonstration GPS Map
+                        to view the example Home Base
+                        and its finishing boundary.
+
+                    </p>
+
+                    <a href="map.html"
+                       class="btn btn-secondary">
+
+                        View Demonstration Map
+
+                    </a>
+
+                </div>
+
+            </section>
+
+            <!-- Team Completion Records -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Team Completion Records</h2>
+
+                    <button id="refresh-completions"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Refresh Records
+
+                    </button>
+
+                </div>
+
+                <p>
+
+                    Monitor teams that have returned
+                    to Home Base and completed the event.
+
+                </p>
+
+                <div id="completion-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">
+                                    Team
+                                </th>
+
+                                <th scope="col">
+                                    Completed By
+                                </th>
+
+                                <th scope="col">
+                                    Checkpoints
+                                </th>
+
+                                <th scope="col">
+                                    Finish Time
+                                </th>
+
+                                <th scope="col">
+                                    Event Duration
+                                </th>
+
+                                <th scope="col">
+                                    Status
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="completion-table">
+
+                            <tr>
+
+                                <td colspan="6"
+                                    class="empty-state">
+
+                                    Waiting for event completion records.
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <a href="rankings.html"
+                       class="btn btn-primary">
+
+                        View Rankings and Reports
+
+                    </a>
+
+                </div>
+
+            </section>
+
+            <!-- Event Completion Workflow -->
+
+            <section class="card">
+
+                <h2>How Event Completion Works</h2>
+
+                <div class="management-grid">
+
+                    <article class="management-card">
+
+                        <div class="feature-icon">
+                            1
+                        </div>
+
+                        <h3>Explore the Course</h3>
+
+                        <p>
+
+                            Teams visit GPS checkpoints
+                            and complete dipping challenges.
+
+                        </p>
+
+                    </article>
+
+                    <article class="management-card">
+
+                        <div class="feature-icon">
+                            2
+                        </div>
+
+                        <h3>Return to Home Base</h3>
+
+                        <p>
+
+                            Contestants navigate back
+                            to the designated finishing
+                            location.
+
+                        </p>
+
+                    </article>
+
+                    <article class="management-card">
+
+                        <div class="feature-icon">
+                            3
+                        </div>
+
+                        <h3>Validate Location</h3>
+
+                        <p>
+
+                            The system checks whether
+                            the contestant is within
+                            the finishing radius.
+
+                        </p>
+
+                    </article>
+
+                    <article class="management-card">
+
+                        <div class="feature-icon">
+                            4
+                        </div>
+
+                        <h3>Record Completion</h3>
+
+                        <p>
+
+                            The system records the team,
+                            finishing time, event duration
+                            and completed checkpoints.
+
+                        </p>
+
+                    </article>
+
+                </div>
+
+            </section>
+
+            <!-- Home Base Guidance -->
+
+            <section class="card">
+
+                <h2>Home Base Management Guidance</h2>
+
+                <ul>
+
+                    <li>
+
+                        Each event should have one
+                        designated Home Base.
+
+                    </li>
+
+                    <li>
+
+                        Home Base must be configured
+                        before the event begins.
+
+                    </li>
+
+                    <li>
+
+                        The finishing location should
+                        be safe and accessible.
+
+                    </li>
+
+                    <li>
+
+                        Home Base coordinates should
+                        not change during an active event.
+
+                    </li>
+
+                    <li>
+
+                        GPS eligibility must be validated
+                        before recording event completion.
+
+                    </li>
+
+                    <li>
+
+                        Each team should only have one
+                        completion record per event.
+
+                    </li>
+
+                    <li>
+
+                        Historical completion records
+                        should be preserved for reporting.
+
+                    </li>
+
+                </ul>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- Prevents submission before backend integration -->
+
+    <script>
+
+        document.querySelectorAll("form")
+            .forEach(function (form) {
+
+                form.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        event.preventDefault();
+
+                    }
+                );
+
+            });
+
+    </script>
+
+</body>
+
+</html>
