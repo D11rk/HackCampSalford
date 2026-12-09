@@ -28,25 +28,38 @@
     <div class="menu" id="site-menu">
     <nav class="links">
       <% if (user && user.role === 'admin') { %>
-        <a class="<%= on('/admin/dashboard') %>" href="/admin/dashboard">Admin dashboard</a>
+        <a class="<%= on('/admin/dashboard') %>" href="/admin/dashboard">Dashboard</a>
         <a class="<%= on('/admin/users') %>" href="/admin/users">Users</a>
         <a class="<%= on('/admin/teams') %>" href="/admin/teams">Teams</a>
         <a class="<%= on('/admin/locations') %>" href="/admin/locations">Locations</a>
-        <a class="<%= on('/admin/questions') %>" href="/admin/questions">Puzzles</a>
+        <a class="<%= on('/admin/questions') %>" href="/admin/questions">Questions</a>
         <a class="<%= on('/admin/homebases') %>" href="/admin/homebases">Homebases</a>
         <a class="<%= on('/admin/dips') %>" href="/admin/dips">Dip log</a>
         <a class="<%= on('/admin/rankings') %>" href="/admin/rankings">Rankings</a>
         <a class="<%= on('/admin/reports') %>" href="/admin/reports">Reports</a>
       <% } else { %>
         <% if (user) { %><a class="<%= on('/user/dashboard') %>" href="/user/dashboard">My dashboard</a><% } %>
-        <a href="/#how-it-works">How it works</a>
         <a class="<%= on('/event-rules') %>" href="/event-rules">Event rules</a>
       <% } %>
     </nav>
     <div class="actions">
       <% if (user) { %>
-        <span class="badge <%= user.role %>"><%= user.role === 'admin' ? 'Admin' : user.username %></span>
-        <form action="/logout" method="POST"><button type="submit" class="btn btn-sm btn-ghost">Log out</button></form>
+        <% if (user.role === 'admin') { %>
+          <!-- Admin menu: keeps the header on one line -->
+          <div class="account" id="account">
+            <button type="button" class="account-btn" id="account-btn" aria-expanded="false" aria-controls="account-menu">
+              <span class="badge admin">Admin</span><span class="caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div class="account-menu" id="account-menu">
+              <a class="<%= on('/account/password') %>" href="/account/password">Change password</a>
+              <form action="/logout" method="POST"><button type="submit" class="btn btn-sm btn-ghost">Log out</button></form>
+            </div>
+          </div>
+        <% } else { %>
+          <span class="badge user"><%= user.username %></span>
+          <a class="small account-link <%= on('/account/password') %>" href="/account/password">Change password</a>
+          <form action="/logout" method="POST"><button type="submit" class="btn btn-sm btn-ghost">Log out</button></form>
+        <% } %>
       <% } else { %>
         <a class="btn btn-sm" href="/login">Log in</a>
       <% } %>
@@ -67,6 +80,16 @@
     menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => {
       menu.classList.remove('open'); btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false');
     }));
+
+    // Admin menu (Change password / Log out)
+    const account = document.getElementById('account');
+    const accountBtn = document.getElementById('account-btn');
+    if (account) {
+      const setOpen = (open) => { account.classList.toggle('open', open); accountBtn.setAttribute('aria-expanded', open); };
+      accountBtn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(!account.classList.contains('open')); });
+      document.addEventListener('click', (e) => { if (!account.contains(e.target)) setOpen(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+    }
   })();
 </script>
 <main>

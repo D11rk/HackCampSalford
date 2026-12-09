@@ -1,4 +1,5 @@
-<%# Shared add/edit form for a dip location. Needs: action, form, submitLabel %>
+<%# Shared add/edit form for a dip location. Needs: action, form, submitLabel.
+     Optional: withPuzzle (show the "add a puzzle" part - used when adding), kinds, limits %>
 <form action="<%= action %>" method="POST">
   <label for="name">Location name</label>
   <input id="name" name="name" placeholder="e.g. Riverside Car Park" value="<%= form.name || '' %>" required>
@@ -17,5 +18,13 @@
   <input type="number" id="radius_m" name="radius_m" min="5" max="1000" value="<%= form.radius_m || 15 %>" required>
   <p class="hint">Players must be within this distance to dip. The brief says 15 m; phone GPS is often only accurate to 5&ndash;20 m.</p>
   <label class="check"><input type="checkbox" name="is_active" value="1" <%= form.is_active == 1 || form.is_active === '1' ? 'checked' : '' %>> Active (visible to players)</label>
+
+  <% if (typeof withPuzzle !== 'undefined' && withPuzzle) { %>
+    <div class="puzzle-box">
+      <label class="check puzzle-switch"><input type="checkbox" name="add_puzzle" value="1" data-puzzle-toggle <%= form.add_puzzle === '1' ? 'checked' : '' %>> <b>Add a question to this location</b></label>
+      <p class="hint" style="margin-top:0">Leave this off for a plain dip (players just press Dip).</p>
+      <%- include('_puzzle-fields', { form, kinds, limits, pid: 'lp' }) %>
+    </div>
+  <% } %>
   <button class="btn btn-block mt"><%= submitLabel %></button>
 </form>

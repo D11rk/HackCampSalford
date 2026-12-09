@@ -38,7 +38,8 @@ router.post('/admin/users', (req, res) => {
     return usersPage(res, { error: 'That email or name is already in use.' });
   }
 
-  db.prepare('INSERT INTO users (username, email, password_hash, role, team_id) VALUES (?,?,?,?,?)').run(
+  // The admin's password is temporary: the person must choose their own at first log-in
+  db.prepare('INSERT INTO users (username, email, password_hash, role, team_id, must_change_password) VALUES (?,?,?,?,?,1)').run(
     username,
     email,
     bcrypt.hashSync(password, 10),
@@ -46,7 +47,7 @@ router.post('/admin/users', (req, res) => {
     teamId
   );
   logActivity(req.session.user, `Created ${role} "${username}"`);
-  usersPage(res, { success: `Created ${role === 'admin' ? 'admin' : 'player'} "${username}".` });
+  usersPage(res, { success: `Created ${role === 'admin' ? 'admin' : 'player'} "${username}". Give them the temporary password; they'll choose their own when they first log in.` });
 });
 
 // Assign a player to a team
@@ -66,9 +67,10 @@ router.post('/admin/users/:id/password', (req, res) => {
   if (pw.length < 8) return usersPage(res, { error: 'Password must be at least 8 characters.' });
   const u = db.prepare('SELECT username FROM users WHERE id = ?').get(toId(req.params.id));
   if (!u) return usersPage(res, { error: 'User not found.' });
-  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(pw, 10), toId(req.params.id));
+  // Temporary password again: they must change it at their next log-in
+  db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?').run(bcrypt.hashSync(pw, 10), toId(req.params.id));
   logActivity(req.session.user, `Reset the password for "${u.username}"`);
-  usersPage(res, { success: `Password updated for "${u.username}".` });
+  usersPage(res, { success: `Temporary password set for "${u.username}". They'll choose their own when they next log in.` });
 });
 
 // Delete a user (an admin can't delete their own account)

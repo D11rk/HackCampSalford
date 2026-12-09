@@ -9,6 +9,13 @@
         <h2 style="margin-bottom:.3rem"><%= r.title %></h2>
         <p class="small muted" style="margin-top:0"><%= r.description %></p>
         <form action="/admin/reports/<%= kind %>" method="GET" data-report>
+          <% if (r.perMatch && matches.length) { %>
+            <label for="match-<%= kind %>">Match</label>
+            <select id="match-<%= kind %>" name="match">
+              <option value="live">Live match (now)</option>
+              <% matches.forEach(m => { %><option value="<%= m.id %>"><%= m.label %></option><% }) %>
+            </select>
+          <% } %>
           <label for="format-<%= kind %>">Format</label>
           <div class="row-form">
             <select id="format-<%= kind %>" name="format">

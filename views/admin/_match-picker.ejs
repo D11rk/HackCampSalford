@@ -1,0 +1,17 @@
+<%#
+  Choose which match a page shows: the live match or a past one.
+  Needs: matches (listMatches()), match (the chosen past match or null), action (the page URL).
+  Optional: hidden ({ name: value } kept when switching).
+%>
+<% if (matches.length) { %>
+  <form method="GET" action="<%= action %>" class="match-picker">
+    <label for="match-pick">Showing</label>
+    <select id="match-pick" name="match" onchange="this.form.submit()">
+      <option value="live" <%= !match ? 'selected' : '' %>>Live match (now)</option>
+      <% matches.forEach(m => { %><option value="<%= m.id %>" <%= match && match.id === m.id ? 'selected' : '' %>><%= m.label %> &middot; <%= m.dips %> dips</option><% }) %>
+    </select>
+    <% Object.entries(typeof hidden !== 'undefined' ? hidden : {}).forEach(([k, v]) => { if (v !== null && v !== undefined && v !== '') { %><input type="hidden" name="<%= k %>" value="<%= v %>"><% } }) %>
+    <noscript><button class="btn btn-sm">Show</button></noscript>
+  </form>
+  <% if (match) { %><p class="notice">You're looking at a <b>past match</b> (ended <%= match.ended_at.slice(0, 16).replace('T', ' ') %>). It can't change any more.</p><% } %>
+<% } %>

@@ -58,6 +58,7 @@
 
   <div class="card bordered mt-lg">
     <h2>Dips (<%= dips.length %>)<%= team.finished_at ? ' · Finished ' + team.finished_at : '' %></h2>
+    <p><a class="btn btn-sm btn-ghost" href="/admin/teams/<%= team.id %>/progress">Full progress details &rarr;</a></p>
     <% if (!dips.length) { %>
       <p class="empty">This team hasn't completed any dips yet.</p>
     <% } else { %>

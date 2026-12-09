@@ -1,7 +1,8 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, getEvent, startEvent, stopEvent, resetEvent, logActivity, toId, livePositions } = require('../lib/helpers');
+const { RULES, getEvent, startEvent, stopEvent, resetEvent, resetMatch, logActivity, toId, livePositions } = require('../lib/helpers');
+const { createTeams, TEAMS, PLAYERS_PER_TEAM } = require('../lib/team-seed');
 
 const router = express.Router();
 
@@ -25,6 +26,9 @@ router.get('/admin/dashboard', requireRole('admin'), (req, res) => {
     event,
     rules: RULES,
     mapData: { locations, homebases, live: event.status === 'running' },
+    notice: req.query.new_match
+      ? 'New match ready: every team can dip every location again. The last match is saved under Rankings, Dip log and Reports.'
+      : null,
     recent
   });
 });
@@ -50,6 +54,31 @@ router.post('/admin/event/reset', requireRole('admin'), (req, res) => {
   resetEvent();
   logActivity(req.session.user, 'Reset the challenge timer');
   res.redirect('/admin/dashboard');
+});
+
+// New match: wipe all dips so every team can dip every location again
+router.post('/admin/match/reset', requireRole('admin'), (req, res) => {
+  if (getEvent().status === 'running') return res.redirect('/admin/dashboard'); // stop the challenge first
+  const cleared = resetMatch();
+  logActivity(req.session.user, `Started a new match (${cleared} dips saved as a past match)`);
+  res.redirect('/admin/dashboard?new_match=1');
+});
+
+// Quick start: 4 teams x 3 players with temporary passwords.
+// The passwords are shown ONCE on the next page and never stored in plain text.
+router.post('/admin/teams/quick-setup', requireRole('admin'), (req, res) => {
+  const reset = req.body.reset === '1';
+  const { logins, skipped, homebase } = createTeams({ reset });
+  logActivity(req.session.user, `Quick setup: ${logins.length} player logins issued${reset ? ' (passwords reset)' : ''}`);
+  res.set('Cache-Control', 'no-store'); // don't let the browser keep a copy of the passwords
+  res.render('admin/team-logins', {
+    title: 'Team logins',
+    logins,
+    skipped,
+    homebase,
+    teamCount: TEAMS.length,
+    perTeam: PLAYERS_PER_TEAM
+  });
 });
 
 module.exports = router;

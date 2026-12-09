@@ -1,6 +1,6 @@
 <%- include('../partials/header') %>
 <div class="wrap page" style="max-width:760px">
-  <p class="eyebrow"><a href="/admin/questions">Questions and puzzles</a> / <%= form.id ? 'Edit' : 'Add' %></p>
+  <p class="eyebrow"><a href="/admin/questions">Questions</a> / <%= form.id ? 'Edit' : 'Add' %></p>
   <h1><%= form.id ? 'Edit question' : 'Add question' %></h1>
   <% if (error) { %><p class="alert"><%= error %></p><% } %>
 
@@ -8,49 +8,24 @@
     <p class="alert">You need a dip location first. <a href="/admin/locations">Add a location</a>.</p>
   <% } else { %>
   <form action="<%= form.id ? '/admin/questions/' + form.id : '/admin/questions' %>" method="POST" class="card bordered mt">
-    <div class="two-col">
-      <div>
-        <label for="dip_location_id">Dip location</label>
-        <select id="dip_location_id" name="dip_location_id" required>
-          <option value="">Choose…</option>
-          <% locations.forEach(l => { %><option value="<%= l.id %>" <%= String(form.dip_location_id) === String(l.id) ? 'selected' : '' %>><%= l.name %></option><% }) %>
-        </select>
-      </div>
-      <div class="two-col">
-        <div>
-          <label for="type">Type</label>
-          <select id="type" name="type">
-            <option value="question" <%= form.type !== 'puzzle' ? 'selected' : '' %>>Question</option>
-            <option value="puzzle" <%= form.type === 'puzzle' ? 'selected' : '' %>>Puzzle</option>
-          </select>
-        </div>
-        <div>
-          <label for="points">Points</label>
-          <input type="number" id="points" name="points" min="0" max="1000" value="<%= form.points != null ? form.points : 10 %>" required>
-        </div>
-      </div>
-    </div>
+    <% if (form.back) { %><input type="hidden" name="back" value="<%= form.back %>"><% } %>
+    <label for="dip_location_id">Dip location</label>
+    <select id="dip_location_id" name="dip_location_id" required>
+      <option value="">Choose a location&hellip;</option>
+      <% locations.forEach(l => {
+           const taken = l.puzzle_id && String(l.puzzle_id) !== String(form.id); %>
+        <option value="<%= l.id %>" <%= String(form.dip_location_id) === String(l.id) ? 'selected' : '' %> <%= taken ? 'disabled' : '' %>><%= l.name %><%= taken ? ' (already has a question)' : '' %></option>
+      <% }) %>
+    </select>
 
-    <label for="question_text">Question / puzzle</label>
-    <textarea id="question_text" name="question_text" required><%= form.question_text || '' %></textarea>
-
-    <label>Multiple-choice options <span class="muted">(select the correct one)</span></label>
-    <% [0, 1, 2, 3].forEach(i => { %>
-      <div class="option-row">
-        <input type="radio" name="correct" value="<%= i %>" aria-label="Option <%= i + 1 %> is correct" <%= String(form.correct) === String(i) ? 'checked' : '' %>>
-        <input name="option_<%= i %>" placeholder="Option <%= i + 1 %>" value="<%= form['option_' + i] || '' %>">
-      </div>
-    <% }) %>
-
-    <label for="correct_answer">…or a typed answer</label>
-    <input id="correct_answer" name="correct_answer" placeholder="Only used when the options above are left blank" value="<%= form.correct_answer || '' %>">
-    <p class="hint">Typed answers are checked ignoring capitals and extra spaces.</p>
+    <%- include('_puzzle-fields', { form, kinds, limits, pid: 'qf' }) %>
 
     <div class="btn-row mt-lg">
-      <a class="btn btn-ghost" href="/admin/questions">Cancel</a>
+      <a class="btn btn-ghost" href="<%= form.back || '/admin/questions' %>">Cancel</a>
       <button class="btn"><%= form.id ? 'Save question' : 'Add question' %></button>
     </div>
   </form>
   <% } %>
 </div>
+<script src="/js/puzzle-form.js"></script>
 <%- include('../partials/footer') %>

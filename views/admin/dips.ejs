@@ -4,10 +4,11 @@
   <div class="page-head">
     <h1>Dip log</h1>
     <div class="btn-row">
-      <a class="btn btn-sm btn-ghost" href="<%= path %>?team=<%= filter.team || '' %><%= filter.solo ? '&solo=1' : '' %>">Refresh</a>
-      <a class="btn btn-sm btn-dark" href="/admin/reports/dips?format=csv">Download CSV</a>
+      <a class="btn btn-sm btn-ghost" href="<%= path %>?<%= matchQuery %>&team=<%= filter.team || '' %><%= filter.solo ? '&solo=1' : '' %>">Refresh</a>
+      <a class="btn btn-sm btn-dark" href="/admin/reports/dips?format=csv&<%= matchQuery %>">Download CSV</a>
     </div>
   </div>
+  <%- include('_match-picker', { matches, match, action: '/admin/dips' }) %>
 
   <form method="GET" action="/admin/dips" class="card bordered filter-bar">
     <div>
@@ -18,6 +19,7 @@
       </select>
     </div>
     <label class="check"><input type="checkbox" name="solo" value="1" <%= filter.solo ? 'checked' : '' %> onchange="this.form.submit()"> Solo dips only</label>
+    <input type="hidden" name="match" value="<%= match ? match.id : 'live' %>">
     <noscript><button class="btn btn-sm">Filter</button></noscript>
   </form>
 
@@ -33,7 +35,7 @@
         <% dips.forEach(d => { %>
           <tr>
             <td class="small"><%= d.completed_at %></td>
-            <td><a href="/admin/teams/<%= d.team_id %>" style="color:inherit"><b><%= d.team %></b></a></td>
+            <td><% if (d.team_id) { %><a href="/admin/teams/<%= d.team_id %>/progress?<%= matchQuery %>" style="color:inherit"><b><%= d.team %></b></a><% } else { %><b><%= d.team %></b><% } %></td>
             <td><%= d.username || '—' %></td>
             <td><%= d.location %></td>
             <td><%- include('_dip-result', { d }) %><% if (d.answer_given !== null) { %><br><span class="small muted">&ldquo;<%= d.answer_given %>&rdquo;</span><% } %></td>
@@ -50,8 +52,8 @@
       </table>
     </div>
     <% } %>
-    <p class="hint">A dip is "solo" when fewer than <%= expected %> team members pressed "I'm here" at that location in the 10 minutes before it. Solo dips aren't blocked &mdash; apply any penalty yourself.</p>
+    <p class="hint">A dip is "solo" when fewer than <%= expected %> team members were checked in at that location (inside its circle) in the 10 minutes before it. Solo dips aren't blocked &mdash; apply any penalty yourself.</p>
   </div>
 </div>
-<% if (event.status === 'running') { %><script>setTimeout(() => location.reload(), 30000);</script><% } %>
+<% if (!match && event.status === 'running') { %><script>setTimeout(() => location.reload(), 30000);</script><% } %>
 <%- include('../partials/footer') %>

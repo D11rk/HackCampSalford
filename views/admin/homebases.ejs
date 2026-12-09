@@ -112,7 +112,7 @@
   const hbs = DipMap.readJson('map-data');
   const map = DipMap.create('map');
   hbs.forEach((h) => DipMap.pin(map, h.latitude, h.longitude, 'HB', 'hb', '<b>' + DipMap.esc(h.name) + '</b>'));
-  DipMap.fit(map, hbs.map((h) => [h.latitude, h.longitude]));
+  if (!DipMap.rememberView(map, 'dip-radius:homebases-map')) DipMap.fit(map, hbs.map((h) => [h.latitude, h.longitude]));
   DipMap.picker(map, document.getElementById('latitude'), document.getElementById('longitude'));
   DipMap.trackMe(map);
   DipMap.wireUseLocationButtons(map);

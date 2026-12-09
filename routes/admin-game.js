@@ -2,20 +2,32 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, toId, toNum, validLat, validLng, logActivity, teamResults } = require('../lib/helpers');
+const { RULES, toId, toNum, validLat, validLng, logActivity, teamResults, getEvent } = require('../lib/helpers');
+const { listMatches, pickMatch, matchDips } = require('../lib/matches');
+const { KINDS, LIMITS, readPuzzle, savePuzzle, formFromPuzzle } = require('../lib/puzzles');
 
 const router = express.Router();
 router.use('/admin', requireRole('admin'));
 
 const homebaseList = () => db.prepare('SELECT * FROM homebases ORDER BY name').all();
-const locationList = () => db.prepare('SELECT * FROM dip_locations ORDER BY id').all();
+// puzzle_id = the location's puzzle (each location has at most one)
+const locationList = () =>
+  db
+    .prepare(
+      `SELECT l.*, (SELECT q.id FROM questions q WHERE q.dip_location_id = l.id ORDER BY q.id LIMIT 1) AS puzzle_id
+       FROM dip_locations l ORDER BY l.id`
+    )
+    .all();
 
 /* =====================================================================
    TEAMS
    ===================================================================== */
 function teamsPage(res, extra = {}) {
+  const event = getEvent(); // if the challenge just ended, this saves the match and resets progress
   res.status(extra.error ? 400 : 200).render('admin/teams', {
     title: 'Teams',
+    event,
+    pastMatches: listMatches().length,
     teams: teamResults().sort((a, b) => a.name.localeCompare(b.name)),
     homebases: homebaseList(),
     error: null,
@@ -73,6 +85,62 @@ function teamEditPage(res, id, extra = {}) {
 }
 
 router.get('/admin/teams/:id', (req, res) => teamEditPage(res, toId(req.params.id)));
+
+// ---------- Team progress details (admin only) ----------
+// Time taken, dips completed, and every question with the answer given and whether it was right.
+// ?match=live or ?match=<past match id>
+// SQLite times ("2026-12-07 10:59:04") are UTC without a zone; ISO times already have one
+const toTime = (s) => (s ? Date.parse(/[zZ]$|[+-]\d\d:\d\d$/.test(s) ? s : s.replace(' ', 'T') + 'Z') : NaN);
+function duration(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  const m = Math.round(ms / 60000);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+router.get('/admin/teams/:id/progress', (req, res) => {
+  const id = toId(req.params.id);
+  const match = pickMatch(req.query);
+  const live = db.prepare('SELECT * FROM teams WHERE id = ?').get(id);
+  const past = match ? db.prepare('SELECT * FROM match_teams WHERE match_id = ? AND team_id = ?').get(match.id, id) : null;
+  if (!live && !past) return res.status(404).render('404', { title: 'Not found' });
+
+  const name = past ? past.team_name : live.name;
+  const finishedAt = match ? (past ? past.finished_at : null) : live.finished_at;
+  const total = match ? match.total_locations : db.prepare('SELECT COUNT(*) AS c FROM dip_locations WHERE is_active = 1').get().c;
+  const dips = matchDips(match, { teamId: id });
+  const event = getEvent();
+  const startedAt = match ? match.started_at : event.start;
+
+  // Time taken: from the challenge start (or their first dip, if no timer was used) to finishing
+  const from = toTime(startedAt) || toTime(dips.length ? dips[0].completed_at : null);
+  const lastDip = dips.length ? dips[dips.length - 1].completed_at : null;
+  const summary = {
+    total,
+    done: dips.length,
+    questions: dips.filter((d) => d.answer_given !== null).length,
+    correct: dips.filter((d) => d.answered_correctly).length,
+    solo: dips.filter((d) => d.members_present < RULES.expectedMembersPresent).length,
+    score: dips.reduce((s, d) => s + d.points_awarded, 0),
+    startedAt,
+    finishedAt,
+    timeTaken: finishedAt ? duration(toTime(finishedAt) - from) : null,
+    timeSoFar: !finishedAt && lastDip ? duration(toTime(lastDip) - from) : null,
+    fromFirstDip: !startedAt
+  };
+
+  res.render('admin/team-progress', {
+    title: `${name} progress`,
+    teamId: id,
+    name,
+    exists: !!live,
+    summary,
+    dips,
+    expected: RULES.expectedMembersPresent,
+    match,
+    matches: listMatches(),
+    matchQuery: match ? `match=${match.id}` : 'match=live'
+  });
+});
 
 router.post('/admin/teams/:id', (req, res) => {
   const id = toId(req.params.id);
@@ -152,10 +220,15 @@ function readLocation(body) {
   return { loc, error };
 }
 
+// Only allow going "back" to one of our own admin pages
+const safeBack = (v) => (typeof v === 'string' && /^\/admin\/[\w/-]*$/.test(v) ? v : null);
+const newPuzzleForm = () => ({ kind: 'choice', points: 10 });
+
 function locationsPage(res, extra = {}) {
   const locations = db
     .prepare(
-      `SELECT l.*, (SELECT COUNT(*) FROM questions q WHERE q.dip_location_id = l.id) AS questions,
+      `SELECT l.*, (SELECT q.id FROM questions q WHERE q.dip_location_id = l.id ORDER BY q.id LIMIT 1) AS puzzle_id,
+              (SELECT q.kind FROM questions q WHERE q.dip_location_id = l.id ORDER BY q.id LIMIT 1) AS puzzle_kind,
               (SELECT COUNT(*) FROM dips d WHERE d.dip_location_id = l.id) AS dips
        FROM dip_locations l ORDER BY l.id`
     )
@@ -165,39 +238,52 @@ function locationsPage(res, extra = {}) {
     useMap: true,
     locations,
     homebases: homebaseList(),
+    kinds: KINDS,
+    limits: LIMITS,
     error: null,
     success: null,
-    form: { radius_m: RULES.defaultRadiusM, is_active: 1 },
+    focus: null, // { lat, lng } to centre the map on (the location just added/edited)
+    form: { radius_m: RULES.defaultRadiusM, is_active: 1, ...newPuzzleForm() },
     ...extra
   });
 }
 
 router.get('/admin/locations', (req, res) => locationsPage(res));
 
+// Add a location, optionally with its puzzle in the same form
 router.post('/admin/locations', (req, res) => {
   const { loc, error } = readLocation(req.body);
-  if (error) return locationsPage(res, { error, form: { ...req.body, is_active: loc.is_active } });
-  db.prepare('INSERT INTO dip_locations (name, latitude, longitude, radius_m, is_active) VALUES (?,?,?,?,?)').run(
-    loc.name,
-    loc.latitude,
-    loc.longitude,
-    loc.radius_m,
-    loc.is_active
-  );
-  logActivity(req.session.user, `Added dip location "${loc.name}"`);
-  locationsPage(res, { success: `Added "${loc.name}". Add a puzzle for it, or leave it as a plain dip.` });
+  const withPuzzle = req.body.add_puzzle === '1';
+  const { puzzle, error: puzzleError } = withPuzzle ? readPuzzle(req.body) : {};
+  const problem = error || puzzleError;
+  if (problem) {
+    const focus = validLat(loc.latitude) && validLng(loc.longitude) ? { lat: loc.latitude, lng: loc.longitude } : null;
+    return locationsPage(res, { error: problem, focus, form: { ...req.body, is_active: loc.is_active } });
+  }
+  const id = db
+    .prepare('INSERT INTO dip_locations (name, latitude, longitude, radius_m, is_active) VALUES (?,?,?,?,?)')
+    .run(loc.name, loc.latitude, loc.longitude, loc.radius_m, loc.is_active).lastInsertRowid;
+  if (puzzle) savePuzzle(id, puzzle);
+  logActivity(req.session.user, `Added dip location "${loc.name}"${puzzle ? ' with a puzzle' : ''}`);
+  locationsPage(res, {
+    success: puzzle ? `Added "${loc.name}" with its puzzle.` : `Added "${loc.name}" as a plain dip. You can add a puzzle to it any time.`,
+    focus: { lat: loc.latitude, lng: loc.longitude }
+  });
 });
 
 function locationEditPage(res, id, extra = {}) {
   const location = db.prepare('SELECT * FROM dip_locations WHERE id = ?').get(id);
   if (!location) return res.status(404).render('404', { title: 'Not found' });
-  const questions = db.prepare('SELECT id, type, question_text, points FROM questions WHERE dip_location_id = ?').all(id);
+  const questions = db.prepare('SELECT id, kind, question_text, points FROM questions WHERE dip_location_id = ?').all(id);
   res.status(extra.error ? 400 : 200).render('admin/location-edit', {
     title: location.name,
     useMap: true,
     location,
     form: location,
     questions,
+    locations: locationList(),
+    kinds: KINDS,
+    limits: LIMITS,
     error: null,
     ...extra
   });
@@ -218,7 +304,7 @@ router.post('/admin/locations/:id', (req, res) => {
     id
   );
   logActivity(req.session.user, `Updated dip location "${loc.name}"`);
-  locationsPage(res, { success: `Saved "${loc.name}".` });
+  locationsPage(res, { success: `Saved "${loc.name}".`, focus: { lat: loc.latitude, lng: loc.longitude } });
 });
 
 router.post('/admin/locations/:id/toggle', (req, res) => {
@@ -241,115 +327,87 @@ router.post('/admin/locations/:id/delete', (req, res) => {
 });
 
 /* =====================================================================
-   QUESTIONS & PUZZLES
+   PUZZLES (questions table) - the puzzle types live in lib/puzzles.js
    ===================================================================== */
 router.get('/admin/questions', (req, res) => {
   const questions = db
     .prepare(
       `SELECT q.*, l.name AS location,
-              (SELECT COUNT(*) FROM answers a WHERE a.question_id = q.id) AS options
+              (SELECT COUNT(*) FROM answers a WHERE a.question_id = q.id) AS options,
+              (SELECT GROUP_CONCAT(answer_text, ' > ') FROM (SELECT answer_text FROM answers a WHERE a.question_id = q.id ORDER BY a.id)) AS items
        FROM questions q JOIN dip_locations l ON l.id = q.dip_location_id
        ORDER BY l.id, q.id`
     )
     .all();
-  const uncovered = db
-    .prepare('SELECT name FROM dip_locations l WHERE NOT EXISTS (SELECT 1 FROM questions q WHERE q.dip_location_id = l.id)')
-    .all();
   res.render('admin/questions', {
-    title: 'Questions and puzzles',
+    title: 'Questions',
     questions,
-    uncovered,
+    locations: locationList(),
+    kinds: KINDS,
+    limits: LIMITS,
     success: req.query.saved ? 'Question saved.' : req.query.deleted ? 'Question deleted.' : null
   });
 });
 
-// Turn the form into a question + options. Options are optional: leave them blank for a typed answer.
-function readQuestion(body) {
-  const options = [0, 1, 2, 3]
-    .map((i) => ({ text: (body[`option_${i}`] || '').trim(), correct: String(body.correct) === String(i) }))
-    .filter((o) => o.text);
-  const q = {
-    dip_location_id: toId(body.dip_location_id),
-    type: body.type === 'puzzle' ? 'puzzle' : 'question',
-    question_text: (body.question_text || '').trim(),
-    points: Math.max(0, Number.parseInt(body.points, 10) || 0),
-    correct_answer: (body.correct_answer || '').trim(),
-    options
-  };
-  let error = null;
-  if (!q.dip_location_id || !db.prepare('SELECT 1 FROM dip_locations WHERE id = ?').get(q.dip_location_id)) {
-    error = 'Choose a dip location.';
-  } else if (q.question_text.length < 3) error = 'Enter the question text.';
-  else if (options.length === 1) error = 'Multiple choice needs at least 2 options (or leave them all blank for a typed answer).';
-  else if (options.length >= 2 && !options.some((o) => o.correct)) error = 'Mark which option is correct.';
-  else if (options.length === 0 && !q.correct_answer) error = 'Enter the correct answer.';
-  if (!error && options.length) q.correct_answer = options.find((o) => o.correct).text;
-  return { q, error };
-}
-
-function saveOptions(questionId, options) {
-  db.prepare('DELETE FROM answers WHERE question_id = ?').run(questionId);
-  const ins = db.prepare('INSERT INTO answers (question_id, answer_text, is_correct) VALUES (?,?,?)');
-  options.forEach((o) => ins.run(questionId, o.text, o.correct ? 1 : 0));
-}
-
 function questionForm(res, extra) {
   res.status(extra.error ? 400 : 200).render('admin/question-form', {
-    title: extra.form.id ? 'Edit question' : 'Add question',
+    title: extra.form.id ? 'Edit puzzle' : 'Add puzzle',
     locations: locationList(),
+    kinds: KINDS,
+    limits: LIMITS,
     error: null,
     ...extra
   });
 }
 
+// Returns { locationId } or { error }. A location can only have one puzzle.
+function readLocationChoice(body, editingId) {
+  const id = toId(body.dip_location_id);
+  if (!id || !db.prepare('SELECT 1 FROM dip_locations WHERE id = ?').get(id)) return { error: 'Choose a dip location.' };
+  const taken = db.prepare('SELECT id FROM questions WHERE dip_location_id = ? AND id != ?').get(id, editingId || 0);
+  if (taken) return { error: 'That location already has a puzzle. Edit that puzzle instead, or pick another location.' };
+  return { locationId: id };
+}
+
 router.get('/admin/questions/new', (req, res) =>
-  questionForm(res, { form: { type: 'question', points: 10, dip_location_id: toId(req.query.location) } })
+  questionForm(res, { form: { ...newPuzzleForm(), dip_location_id: toId(req.query.location) } })
 );
 
 router.post('/admin/questions', (req, res) => {
-  const { q, error } = readQuestion(req.body);
-  if (error) return questionForm(res, { error, form: req.body });
-  const id = db
-    .prepare('INSERT INTO questions (dip_location_id, type, question_text, correct_answer, points) VALUES (?,?,?,?,?)')
-    .run(q.dip_location_id, q.type, q.question_text, q.correct_answer, q.points).lastInsertRowid;
-  saveOptions(id, q.options);
-  logActivity(req.session.user, `Added ${q.type} #${id}`);
-  res.redirect('/admin/questions?saved=1');
+  const { locationId, error: locationError } = readLocationChoice(req.body);
+  const { puzzle, error } = readPuzzle(req.body);
+  const problem = locationError || error;
+  if (problem) return questionForm(res, { error: problem, form: { ...req.body, back: safeBack(req.body.back) } });
+  const id = savePuzzle(locationId, puzzle);
+  logActivity(req.session.user, `Added ${KINDS[puzzle.kind].label.toLowerCase()} puzzle #${id}`);
+  const back = safeBack(req.body.back);
+  res.redirect(back ? `${back}${back.includes('?') ? '&' : '?'}saved=1` : '/admin/questions?saved=1');
 });
 
 router.get('/admin/questions/:id/edit', (req, res) => {
   const q = db.prepare('SELECT * FROM questions WHERE id = ?').get(toId(req.params.id));
   if (!q) return res.status(404).render('404', { title: 'Not found' });
-  const opts = db.prepare('SELECT * FROM answers WHERE question_id = ? ORDER BY id').all(q.id);
-  const form = { ...q, correct: opts.findIndex((o) => o.is_correct) };
-  opts.forEach((o, i) => (form[`option_${i}`] = o.answer_text));
-  if (opts.length) form.correct_answer = '';
-  questionForm(res, { form });
+  questionForm(res, { form: formFromPuzzle(q) });
 });
 
 router.post('/admin/questions/:id', (req, res) => {
   const id = toId(req.params.id);
   if (!db.prepare('SELECT 1 FROM questions WHERE id = ?').get(id)) return res.redirect('/admin/questions');
-  const { q, error } = readQuestion(req.body);
-  if (error) return questionForm(res, { error, form: { ...req.body, id } });
-  db.prepare('UPDATE questions SET dip_location_id = ?, type = ?, question_text = ?, correct_answer = ?, points = ? WHERE id = ?').run(
-    q.dip_location_id,
-    q.type,
-    q.question_text,
-    q.correct_answer,
-    q.points,
-    id
-  );
-  saveOptions(id, q.options);
-  logActivity(req.session.user, `Edited ${q.type} #${id}`);
+  const { locationId, error: locationError } = readLocationChoice(req.body, id);
+  const { puzzle, error } = readPuzzle(req.body);
+  const problem = locationError || error;
+  if (problem) return questionForm(res, { error: problem, form: { ...req.body, id } });
+  savePuzzle(locationId, puzzle, id);
+  logActivity(req.session.user, `Edited puzzle #${id}`);
   res.redirect('/admin/questions?saved=1');
 });
 
 router.post('/admin/questions/:id/delete', (req, res) => {
   const id = toId(req.params.id);
   db.prepare('DELETE FROM questions WHERE id = ?').run(id);
-  logActivity(req.session.user, `Deleted question #${id}`);
-  res.redirect('/admin/questions?deleted=1');
+  logActivity(req.session.user, `Deleted puzzle #${id}`);
+  const back = safeBack(req.body.back);
+  res.redirect(back || '/admin/questions?deleted=1');
 });
 
 /* =====================================================================

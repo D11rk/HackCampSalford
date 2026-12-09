@@ -2,33 +2,34 @@
 <div class="wrap page">
   <p class="eyebrow">Admin</p>
   <div class="page-head">
-    <h1>Questions and puzzles</h1>
-    <a class="btn" href="/admin/questions/new">Add question</a>
+    <h1>Questions &amp; puzzles</h1>
+    <button type="button" class="btn" data-add-puzzle="">+ Add question</button>
   </div>
   <% if (success) { %><p class="notice"><%= success %></p><% } %>
-  <% if (uncovered.length) { %>
-    <p class="notice">Plain dips (no puzzle, players just press Dip): <%= uncovered.map(u => u.name).join(', ') %>.</p>
-  <% } %>
 
   <div class="card bordered">
     <h2>All questions (<%= questions.length %>)</h2>
     <% if (!questions.length) { %>
-      <p class="empty">No questions yet. <a href="/admin/questions/new">Add the first one</a>.</p>
+      <p class="empty">No questions yet. Press <b>+ Add question</b> to make the first one.</p>
     <% } else { %>
     <div class="scroll">
       <table>
-        <thead><tr><th>Location</th><th>Type</th><th>Question</th><th>Answers</th><th>Points</th><th></th></tr></thead>
+        <thead><tr><th>Location</th><th>Type</th><th>Question / clue</th><th>Answer</th><th>Points</th><th></th></tr></thead>
         <tbody>
         <% questions.forEach(q => { %>
           <tr>
             <td><b><%= q.location %></b></td>
-            <td><span class="pill <%= q.type === 'puzzle' ? 'dark' : 'red' %>"><%= q.type === 'puzzle' ? 'Puzzle' : 'Question' %></span></td>
-            <td><%= q.question_text.length > 80 ? q.question_text.slice(0, 80) + '…' : q.question_text %></td>
-            <td><%= q.options ? q.options + ' options' : 'Typed answer' %></td>
+            <td><% const k = kinds[q.kind]; %><span class="pill <%= k && k.group === 'Puzzle' ? 'dark' : 'red' %>"><%= k ? k.group : 'Question' %></span> <span class="small muted"><%= k ? k.label : '' %></span></td>
+            <td><%= q.question_text.length > 70 ? q.question_text.slice(0, 70) + '…' : q.question_text %></td>
+            <td class="small">
+              <% if (q.kind === 'choice') { %><%= q.correct_answer %> <span class="muted">(<%= q.options %> answers)</span>
+              <% } else if (q.kind === 'order') { %><%= q.items %>
+              <% } else { %><%= q.correct_answer %><% } %>
+            </td>
             <td><%= q.points %></td>
             <td class="actions-cell">
               <a class="btn btn-sm btn-ghost" href="/admin/questions/<%= q.id %>/edit">Edit</a>
-              <form action="/admin/questions/<%= q.id %>/delete" method="POST" class="inline" data-confirm="Delete this question?">
+              <form action="/admin/questions/<%= q.id %>/delete" method="POST" class="inline" data-confirm="Delete this question? The location becomes a plain dip.">
                 <button class="btn btn-sm btn-danger-ghost">Delete</button>
               </form>
             </td>
@@ -39,5 +40,15 @@
     </div>
     <% } %>
   </div>
+
+  <h2>Types</h2>
+  <p class="muted">Questions (including riddles) are asked and answered. Puzzles are optional hands-on extras.</p>
+  <div class="cards">
+    <% Object.values(kinds).forEach(k => { %>
+      <div class="card tool"><span class="pill <%= k.group === 'Puzzle' ? 'dark' : 'red' %>"><%= k.group %></span><h3><%= k.label %></h3><p><%= k.hint %></p></div>
+    <% }) %>
+  </div>
 </div>
+<%- include('_puzzle-modal', { locations, kinds, limits, back: '/admin/questions' }) %>
+<script src="/js/puzzle-form.js"></script>
 <%- include('../partials/footer') %>

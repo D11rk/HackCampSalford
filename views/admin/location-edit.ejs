@@ -15,14 +15,17 @@
         <%- include('_location-form', { action: '/admin/locations/' + location.id, form, submitLabel: 'Save location' }) %>
       </div>
       <div class="card">
-        <h2>Questions here (<%= questions.length %>)</h2>
-        <% if (!questions.length) { %><p class="empty">No puzzle &mdash; this is a plain dip (players just press Dip).</p><% } %>
-        <ul class="member-list">
-          <% questions.forEach(q => { %>
-            <li><span><%= q.question_text %></span><a class="btn btn-sm btn-ghost" href="/admin/questions/<%= q.id %>/edit">Edit</a></li>
-          <% }) %>
-        </ul>
-        <a class="btn btn-sm btn-ghost mt" href="/admin/questions/new?location=<%= location.id %>">+ Add question</a>
+        <h2>Question</h2>
+        <% if (!questions.length) { %>
+          <p class="empty">No question &mdash; this is a plain dip (players just press Dip).</p>
+          <button type="button" class="btn btn-sm mt" data-add-puzzle="<%= location.id %>">+ Add question</button>
+        <% } else { %>
+          <ul class="member-list">
+            <% questions.forEach(q => { %>
+              <li><span><span class="pill dark"><%= kinds[q.kind] ? kinds[q.kind].group + ' · ' + kinds[q.kind].label : 'Question' %></span> <%= q.question_text %></span><a class="btn btn-sm btn-ghost" href="/admin/questions/<%= q.id %>/edit">Edit</a></li>
+            <% }) %>
+          </ul>
+        <% } %>
       </div>
     </div>
   </div>
@@ -35,4 +38,6 @@
   DipMap.trackMe(map);
   DipMap.wireUseLocationButtons(map);
 </script>
+<%- include('_puzzle-modal', { locations, kinds, limits, back: '/admin/locations/' + location.id + '/edit' }) %>
+<script src="/js/puzzle-form.js"></script>
 <%- include('../partials/footer') %>

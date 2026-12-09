@@ -1,4 +1,10 @@
 node_modules/
+.env
+
+# The database and its backups stay on each person's laptop (made automatically on first start)
 db/dipping.db
 db/dipping.db-*
-.env
+
+# Passwords - never upload these. logins.txt is made on first start and by "npm run fresh-start"
+logins.txt
+*logins.txt

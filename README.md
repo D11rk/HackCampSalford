@@ -1,40 +1,69 @@
 # Dipping App
 
-## Setup
-1. Install Node.js (v22+, needed for the built-in `node:sqlite` database)
+## Setup (after cloning)
+1. Install Node.js (v22.13 or newer, needed for the built-in `node:sqlite` database)
 2. `npm install`
 3. `npm start`  (or `npm run dev` to auto-restart on changes)
 4. Open http://localhost:3000
+5. Open **`logins.txt`** in the project folder: it has every login for your copy.
 
-## Test accounts (created automatically on first run)
-Log in with the email address:
-- Admin: `admin@example.com` / `Admin123!`
-- User:  `user@example.com` / `User123!`
+## Logins (no passwords are kept on GitHub)
+The database and the passwords are **not** on GitHub. The first `npm start` on each laptop creates:
+- the organiser, `admin@example.com`, with a random password
+- 4 teams (Red, Blue, Green, Yellow) x 3 players, `red1@dipradius.test` ... `yellow3@dipradius.test`,
+  with temporary passwords (each player picks their own password at first log-in)
+
+and writes all of them to `logins.txt`, which is **git-ignored** (never uploaded).
+Everyone can change their own password any time with **Change password** in the header.
+
+**Start again with new people:** stop the website and run `npm run fresh-start`. It backs up the database
+(`db/dipping.db-backup-<date>`), deletes every user, team, dip, past match and report, keeps your locations,
+questions and homebases, creates a new admin + 12 players, and writes the new logins to `logins.txt`.
+
+## 4 teams x 3 players on the live site
+Online only the organiser is created (from `ADMIN_EMAIL` / `ADMIN_PASSWORD`). On the admin dashboard,
+**Create teams & players** makes the 4 teams x 3 players and shows their temporary passwords **once** on a printable page.
+From a terminal, `npm run seed:teams` does the same and adds the logins to `logins.txt`;
+`npm run seed:teams -- --reset` issues new temporary passwords.
 
 ## Pages
 **Admin** (`/admin/...`, admins only)
-- Dashboard - stats, challenge timer (start/stop), latest dips, map of every location
-- Users - add players/admins, assign teams, reset passwords, delete
-- Teams - create teams, edit a team (members, homebase, finish point), reset progress
-- Locations - add dip locations by clicking the map, set check-in radius, activate/deactivate
-- Puzzles - questions/puzzles per location, multiple choice (up to 4 options) or a typed answer
+- Dashboard - stats, challenge timer (start/stop), latest dips, live map, "Reset match" (saves the
+  live results as a past match, then resets progress and the timer; teams/locations/questions are kept)
+- Users - add players/admins, assign teams, reset passwords (temporary, must be changed), delete.
+  Everyone can change their own password any time at `/account/password` (header link)
+- Teams - create teams, edit a team (members, homebase, finish point), reset progress.
+  **Details** opens the team's progress page: time taken, dips completed, every question with the
+  answer given, the correct answer and right/wrong (admin only)
+- Locations - add dip locations by clicking the map, set check-in radius, activate/deactivate,
+  optionally add the puzzle in the same form; the map keeps its view after saving
+- Questions - one per location. Questions (riddles included): multiple choice (2-10 options) or
+  typed answer. Optional hands-on puzzles: word scramble, put in order, code lock (`lib/puzzles.js`).
+  "Add question" opens a pop-up form
 - Homebases - create homebases/finish points and assign them to teams (or to every team)
 - Dip log - every dip: when, who, where, result, team members present, solo flag
-- Rankings - live leaderboard (with solo dip count)
-- Reports - download dip log, team results, puzzle answers, activity log (CSV or JSON)
+- Rankings - leaderboard (with solo dip count) for the live match or any past match
+- Reports - download dip log, team results, answers, activity log (CSV or JSON), per match
+
+**Matches:** when a challenge ends (timer runs out or Stop is pressed) its results are copied into
+`matches` / `match_teams` / `match_dips` (`lib/matches.js`) and the live dips are cleared, so
+every team's progress goes back to 0. Rankings, Dip log, Reports and team Details have a
+"Showing" picker for past matches; just after a challenge ends they show the latest past match.
 
 **Player** (`/user/dashboard`)
 - First visit: choose which team you're competing with (can switch until the challenge timer starts)
 - One page: team stats, team map, team members, homebase, list of locations
-- Tapping a location opens the pop-up: "I'm here" checks GPS (15 m default), then either a
-  multiple-choice puzzle or, if the location has no puzzle, a plain "Dip" button
+- Walking inside a location's radius (15 m default) opens a blocking pop-up automatically: the
+  puzzle, or a plain "Dip" button if there's no puzzle. It can't be closed until answered
+- Players are never told if an answer was right, and don't see points or rank; done locations get a ✓
+- After the last location the page tells the team to head back to Home Base / Finish
 - Solo dips are allowed but flagged (see Dip log / Rankings) so the organiser can penalise them
 - "Complete event" works at the team's Home Base or Finish location
 
 ## Game rules in code
 Change these in `lib/helpers.js` (`RULES`):
 - `expectedMembersPresent` (2) - fewer than this at a dip = flagged as solo (never blocked)
-- `checkinWindowMinutes` (10) - how long an "I'm here" counts towards members present
+- `checkinWindowMinutes` (10) - how long a check-in (entering the radius) counts towards members present
 - `defaultRadiusM` (15) - default dip radius for new locations (client brief)
 - `plainDipPoints` (10) - points for a location with no puzzle
 - `finishRadiusM` (100) - how close to the Home Base/Finish a team must be to complete
@@ -53,12 +82,14 @@ Maps use Leaflet + OpenStreetMap (loaded from a CDN, no API key).
   walk the course and drop locations where they stand.
 - The admin's own position is only shown on the admin's screen; it is never stored.
 
-### Testing GPS on a real phone
-Browsers only give a page your location over **https** (or on `localhost`). Opening
-`http://<your-laptop-ip>:3000` on a phone will NOT work - the page will say location is blocked.
-Use an HTTPS tunnel to your laptop, or deploy the app to a host that gives you https.
-Then on the phone: allow location when asked (if you denied it, re-enable it in the browser's site settings).
-GPS is most accurate outdoors; indoors it can be 20-50 m off.
+
+
+### Railway, step by step (about $5/month on the Hobby plan)
+1. railway.com > sign in with GitHub > **New Project > Deploy from GitHub repo** > pick this repo.
+2. Right-click the service > **Attach volume**, mount path `/data`.
+3. **Variables**: `NODE_ENV=production`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DB_FILE=/data/dipping.db`.
+4. **Settings > Networking > Generate Domain** gives the public https link.
+5. Every `git push` to `main` redeploys automatically; the database on the volume is kept.
 
 ## Project structure
 - `server.js`          - app entry point
@@ -67,13 +98,18 @@ GPS is most accurate outdoors; indoors it can be 20-50 m off.
 - `routes/`            - `admin.js` (users), `admin-game.js` (teams, locations, puzzles, homebases),
                          `admin-results.js` (rankings, reports), `player.js` (player dashboard + check-in API)
 - `lib/helpers.js`     - rules, distance maths, challenge timer, activity log, rankings
+- `lib/puzzles.js`     - the 5 puzzle types (save, show to players, check answers)
+- `lib/team-seed.js`   - 4 teams x 3 players (dashboard button and `npm run seed:teams`)
+- `lib/session-store.js` - keeps logins in SQLite
+- `scripts/seed-teams.js` - `npm run seed:teams`
 - `public/js/maps.js`  - shared map helper
 - `middleware/auth.js` - `requireLogin`, `requireRole('admin' | 'user')`
 - `views/partials/`    - shared header/footer (use `<%- include('../partials/header') %>`)
 - `public/css/style.css` - red/white theme variables at the top
 
 ## Resetting the database
-Stop the server, delete `db/dipping.db`, start again (it reseeds).
+Stop the server and run `npm run fresh-start` for new people (keeps locations), or delete `db/dipping.db`
+and start again for a completely new database with sample locations.
 The DB file is git-ignored, so each teammate has their own local copy.
 New columns/tables are added automatically to an existing DB on start, so you don't have to reset it.
 `npm test` uses a throwaway database and never touches `db/dipping.db`.
