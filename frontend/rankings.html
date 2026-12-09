@@ -1,1 +1,833 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Rankings and Reports</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="index.html">Home</a>
+                </li>
+
+                <li>
+                    <a href="map.html">GPS Map</a>
+                </li>
+
+                <li>
+                    <a href="rankings.html"
+                       class="active"
+                       aria-current="page">
+                        Rankings
+                    </a>
+                </li>
+
+                <li>
+                    <a href="rules.html">Rules</a>
+                </li>
+
+                <li>
+                    <button id="logout-button"
+                            type="button"
+                            class="btn btn-outline"
+                            disabled>
+
+                        Log out
+
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- Rankings and Reports -->
+
+    <main class="dashboard">
+
+        <div class="container">
+
+            <!-- Page Header -->
+
+            <section class="dashboard-header">
+
+                <p class="eyebrow">
+                    UK Challenge Leaderboard
+                </p>
+
+                <h1>Rankings and Reports</h1>
+
+                <p>
+
+                    Follow team performance,
+                    monitor checkpoint completions
+                    and view challenge results.
+
+                </p>
+
+            </section>
+
+            <!-- Prototype Notice -->
+
+            <div class="alert alert-info"
+                 role="status">
+
+                Frontend preview: rankings and event
+                reports are not yet connected to
+                live event data.
+
+            </div>
+
+            <!-- Event Statistics -->
+
+            <section class="stats-grid"
+                     aria-label="Event statistics">
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Participating Teams
+                    </p>
+
+                    <div id="total-teams"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Total Recorded Dips
+                    </p>
+
+                    <div id="total-dips"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Finished Teams
+                    </p>
+
+                    <div id="finished-teams"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Leading Team
+                    </p>
+
+                    <div id="leading-team"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Event Information -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2 id="event-name">
+                        UK Challenge
+                    </h2>
+
+                    <span id="event-status"
+                          class="badge badge-neutral">
+
+                        Not connected
+
+                    </span>
+
+                </div>
+
+                <div class="timer">
+
+                    <p class="timer-label">
+                        Elapsed Event Time
+                    </p>
+
+                    <div id="event-timer"
+                         class="timer-value">
+
+                        00:00:00
+
+                    </div>
+
+                </div>
+
+                <div class="form-row">
+
+                    <div>
+
+                        <p class="text-muted">
+                            Event Start Time
+                        </p>
+
+                        <p id="event-start-time">
+                            --
+                        </p>
+
+                    </div>
+
+                    <div>
+
+                        <p class="text-muted">
+                            Event Finish Time
+                        </p>
+
+                        <p id="event-finish-time">
+                            --
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Leading Teams -->
+
+            <section class="card">
+
+                <h2>Leading Teams</h2>
+
+                <p class="text-muted">
+
+                    The three highest-ranked teams
+                    will appear here when results
+                    become available.
+
+                </p>
+
+                <div class="stats-grid">
+
+                    <article class="stat-card">
+
+                        <p class="stat-label">
+                            1st Place
+                        </p>
+
+                        <div style="font-size: 40px;"
+                             aria-hidden="true">
+
+                            &#129351;
+
+                        </div>
+
+                        <h3 id="first-place-team">
+                            --
+                        </h3>
+
+                        <p id="first-place-score"
+                           class="text-muted">
+
+                            No results available
+
+                        </p>
+
+                    </article>
+
+                    <article class="stat-card">
+
+                        <p class="stat-label">
+                            2nd Place
+                        </p>
+
+                        <div style="font-size: 40px;"
+                             aria-hidden="true">
+
+                            &#129352;
+
+                        </div>
+
+                        <h3 id="second-place-team">
+                            --
+                        </h3>
+
+                        <p id="second-place-score"
+                           class="text-muted">
+
+                            No results available
+
+                        </p>
+
+                    </article>
+
+                    <article class="stat-card">
+
+                        <p class="stat-label">
+                            3rd Place
+                        </p>
+
+                        <div style="font-size: 40px;"
+                             aria-hidden="true">
+
+                            &#129353;
+
+                        </div>
+
+                        <h3 id="third-place-team">
+                            --
+                        </h3>
+
+                        <p id="third-place-score"
+                           class="text-muted">
+
+                            No results available
+
+                        </p>
+
+                    </article>
+
+                </div>
+
+            </section>
+
+            <!-- Team Leaderboard -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Team Leaderboard</h2>
+
+                    <button id="refresh-rankings"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Refresh Rankings
+
+                    </button>
+
+                </div>
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="team-search">
+                            Search Teams
+                        </label>
+
+                        <input type="search"
+                               id="team-search"
+                               placeholder="Enter team name"
+                               maxlength="100"
+                               disabled>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="status-filter">
+                            Filter by Status
+                        </label>
+
+                        <select id="status-filter"
+                                disabled>
+
+                            <option value="">
+                                All Teams
+                            </option>
+
+                            <option value="pending">
+                                Not Started
+                            </option>
+
+                            <option value="active">
+                                In Progress
+                            </option>
+
+                            <option value="completed">
+                                Completed
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div id="rankings-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">
+                                    Rank
+                                </th>
+
+                                <th scope="col">
+                                    Team Name
+                                </th>
+
+                                <th scope="col">
+                                    Members
+                                </th>
+
+                                <th scope="col">
+                                    Completed Checkpoints
+                                </th>
+
+                                <th scope="col">
+                                    Progress
+                                </th>
+
+                                <th scope="col">
+                                    Finish Time
+                                </th>
+
+                                <th scope="col">
+                                    Duration
+                                </th>
+
+                                <th scope="col">
+                                    Status
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="rankings-table">
+
+                            <tr>
+
+                                <td colspan="8"
+                                    class="empty-state">
+
+                                    Waiting for team rankings.
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p id="last-updated"
+                   class="form-help">
+
+                    Last updated: Not available
+
+                </p>
+
+            </section>
+
+            <!-- Team Performance -->
+
+            <section class="card">
+
+                <h2>Team Performance</h2>
+
+                <p>
+
+                    Compare the number of completed
+                    checkpoints across participating teams.
+
+                </p>
+
+                <div id="team-performance-chart"
+                     class="empty-state">
+
+                    <h3>No Performance Data Available</h3>
+
+                    <p>
+
+                        Team progress charts will appear
+                        when dipping records become available.
+
+                    </p>
+
+                </div>
+
+            </section>
+
+            <!-- Administrator Reports -->
+
+            <section id="administrator-reports"
+                     class="hidden">
+
+                <!-- Dipping Activity -->
+
+                <section class="card">
+
+                    <div class="page-header">
+
+                        <h2>Dipping Activity Report</h2>
+
+                        <button id="refresh-dipping-records"
+                                type="button"
+                                class="btn btn-secondary btn-small"
+                                disabled>
+
+                            Refresh Records
+
+                        </button>
+
+                    </div>
+
+                    <p>
+
+                        Review recorded checkpoint
+                        completions, including who
+                        completed each dip and when.
+
+                    </p>
+
+                    <div class="form-row">
+
+                        <div class="form-group">
+
+                            <label for="report-team-filter">
+                                Filter by Team
+                            </label>
+
+                            <select id="report-team-filter"
+                                    disabled>
+
+                                <option value="">
+                                    All Teams
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="report-checkpoint-filter">
+                                Filter by Checkpoint
+                            </label>
+
+                            <select id="report-checkpoint-filter"
+                                    disabled>
+
+                                <option value="">
+                                    All Checkpoints
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div class="table-wrapper">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th scope="col">
+                                        Contestant
+                                    </th>
+
+                                    <th scope="col">
+                                        Team
+                                    </th>
+
+                                    <th scope="col">
+                                        Checkpoint
+                                    </th>
+
+                                    <th scope="col">
+                                        Distance
+                                    </th>
+
+                                    <th scope="col">
+                                        GPS Accuracy
+                                    </th>
+
+                                    <th scope="col">
+                                        Date and Time
+                                    </th>
+
+                                    <th scope="col">
+                                        Status
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="dipping-records-table">
+
+                                <tr>
+
+                                    <td colspan="7"
+                                        class="empty-state">
+
+                                        Waiting for dipping records.
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+                <!-- Export Reports -->
+
+                <section class="card">
+
+                    <h2>Export Event Reports</h2>
+
+                    <p>
+
+                        Download event results for
+                        analysis, record keeping and
+                        performance reporting.
+
+                    </p>
+
+                    <div class="management-grid">
+
+                        <article class="management-card">
+
+                            <h3>Team Rankings</h3>
+
+                            <p>
+
+                                Export team positions,
+                                completed checkpoints
+                                and finishing times.
+
+                            </p>
+
+                            <button id="export-rankings"
+                                    type="button"
+                                    class="btn btn-primary"
+                                    disabled>
+
+                                Download CSV
+
+                            </button>
+
+                        </article>
+
+                        <article class="management-card">
+
+                            <h3>Dipping Records</h3>
+
+                            <p>
+
+                                Export recorded checkpoint
+                                completions and associated
+                                contestant information.
+
+                            </p>
+
+                            <button id="export-dipping-records"
+                                    type="button"
+                                    class="btn btn-primary"
+                                    disabled>
+
+                                Download CSV
+
+                            </button>
+
+                        </article>
+
+                        <article class="management-card">
+
+                            <h3>Event Completion Report</h3>
+
+                            <p>
+
+                                Export team finishing times,
+                                event durations and
+                                completion records.
+
+                            </p>
+
+                            <button id="export-completions"
+                                    type="button"
+                                    class="btn btn-primary"
+                                    disabled>
+
+                                Download CSV
+
+                            </button>
+
+                        </article>
+
+                    </div>
+
+                    <div id="export-message"
+                         class="alert hidden"
+                         role="status">
+                    </div>
+
+                </section>
+
+            </section>
+
+            <!-- Ranking Method -->
+
+            <section class="card">
+
+                <h2>How Teams Are Ranked</h2>
+
+                <p>
+
+                    The following ranking method
+                    is proposed for the application
+                    and is subject to organiser approval.
+
+                </p>
+
+                <ol>
+
+                    <li>
+
+                        Teams are ranked by the number
+                        of successfully completed checkpoints.
+
+                    </li>
+
+                    <li>
+
+                        Where checkpoint totals are equal,
+                        teams that have finished are placed
+                        ahead of unfinished teams.
+
+                    </li>
+
+                    <li>
+
+                        Where finished teams have equal
+                        checkpoint totals, the shortest
+                        event duration determines
+                        the higher position.
+
+                    </li>
+
+                    <li>
+
+                        Teams with identical ranking
+                        criteria share the same position.
+
+                    </li>
+
+                </ol>
+
+                <p class="form-help">
+
+                    Rankings remain provisional until
+                    the event organiser confirms
+                    the final results.
+
+                </p>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+</body>
+
+</html>
 
