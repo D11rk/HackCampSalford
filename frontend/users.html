@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Manage Users</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="admin-dashboard.html">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li>
+                    <a href="users.html"
+                       class="active"
+                       aria-current="page">
+                        Users
+                    </a>
+                </li>
+
+                <li>
+                    <a href="teams.html">Teams</a>
+                </li>
+
+                <li>
+                    <a href="checkpoints.html">
+                        Locations
+                    </a>
+                </li>
+
+                <li>
+                    <a href="rankings.html">
+                        Rankings
+                    </a>
+                </li>
+
+                <li>
+                    <button id="logout-button"
+                            type="button"
+                            class="btn btn-outline"
+                            disabled>
+
+                        Log out
+
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- User Management -->
+
+    <main class="dashboard">
+
+        <div class="container">
+
+            <!-- Page Header -->
+
+            <section class="dashboard-header">
+
+                <a href="admin-dashboard.html">
+
+                    &larr; Back to Dashboard
+
+                </a>
+
+                <p class="eyebrow"
+                   style="margin-top: 20px;">
+
+                    Administrator Control Panel
+
+                </p>
+
+                <h1>Manage Users</h1>
+
+                <p>
+
+                    View registered contestants,
+                    manage accounts and monitor
+                    team memberships.
+
+                </p>
+
+            </section>
+
+            <!-- Prototype Notice -->
+
+            <div class="alert alert-info"
+                 role="status">
+
+                Frontend preview: user authentication
+                and account management are not yet
+                connected to the backend.
+
+                Do not enter real contestant information.
+
+            </div>
+
+            <!-- User Statistics -->
+
+            <section class="stats-grid"
+                     aria-label="User statistics">
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Total Users
+                    </p>
+
+                    <div id="total-users"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Active Contestants
+                    </p>
+
+                    <div id="active-contestants"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Administrators
+                    </p>
+
+                    <div id="administrator-count"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Inactive Accounts
+                    </p>
+
+                    <div id="inactive-users"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Search and Filter -->
+
+            <section class="card">
+
+                <h2>Search and Filter Users</h2>
+
+                <form id="user-filter-form"
+                      method="post">
+
+                    <div class="form-group">
+
+                        <label for="user-search">
+                            Search Users
+                        </label>
+
+                        <input type="search"
+                               id="user-search"
+                               name="search"
+                               placeholder="Search by name or email"
+                               maxlength="100"
+                               disabled>
+
+                    </div>
+
+                    <div class="form-row">
+
+                        <div class="form-group">
+
+                            <label for="role-filter">
+                                Account Role
+                            </label>
+
+                            <select id="role-filter"
+                                    name="role"
+                                    disabled>
+
+                                <option value="">
+                                    All Roles
+                                </option>
+
+                                <option value="contestant">
+                                    Contestant
+                                </option>
+
+                                <option value="admin">
+                                    Administrator
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="status-filter">
+                                Account Status
+                            </label>
+
+                            <select id="status-filter"
+                                    name="status"
+                                    disabled>
+
+                                <option value="">
+                                    All Statuses
+                                </option>
+
+                                <option value="active">
+                                    Active
+                                </option>
+
+                                <option value="inactive">
+                                    Inactive
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="team-filter">
+                            Team
+                        </label>
+
+                        <select id="team-filter"
+                                name="teamId"
+                                disabled>
+
+                            <option value="">
+                                All Teams
+                            </option>
+
+                            <option value="unassigned">
+                                Unassigned Users
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-actions">
+
+                        <button type="submit"
+                                id="search-button"
+                                class="btn btn-primary"
+                                disabled>
+
+                            Search Users
+
+                        </button>
+
+                        <button type="reset"
+                                id="reset-filters"
+                                class="btn btn-secondary"
+                                disabled>
+
+                            Reset Filters
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+            <!-- Registered Users -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Registered Users</h2>
+
+                    <button id="refresh-users"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Refresh Users
+
+                    </button>
+
+                </div>
+
+                <div id="users-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">
+                                    Full Name
+                                </th>
+
+                                <th scope="col">
+                                    Email Address
+                                </th>
+
+                                <th scope="col">
+                                    Role
+                                </th>
+
+                                <th scope="col">
+                                    Team
+                                </th>
+
+                                <th scope="col">
+                                    Status
+                                </th>
+
+                                <th scope="col">
+                                    Registered
+                                </th>
+
+                                <th scope="col">
+                                    Actions
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="users-table">
+
+                            <tr>
+
+                                <td colspan="7"
+                                    class="empty-state">
+
+                                    Waiting for user data.
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p id="user-results-count"
+                   class="form-help">
+
+                    User records are currently unavailable.
+
+                </p>
+
+                <!-- Pagination -->
+
+                <div class="form-actions">
+
+                    <button id="previous-page"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        &larr; Previous
+
+                    </button>
+
+                    <span id="page-number"
+                          class="text-muted">
+
+                        Page --
+
+                    </span>
+
+                    <button id="next-page"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Next &rarr;
+
+                    </button>
+
+                </div>
+
+            </section>
+
+            <!-- Edit User Section -->
+
+            <section id="edit-user-section"
+                     class="card hidden">
+
+                <div class="page-header">
+
+                    <h2>Edit User</h2>
+
+                    <button id="close-edit-user"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Cancel
+
+                    </button>
+
+                </div>
+
+                <form id="edit-user-form"
+                      method="post">
+
+                    <input type="hidden"
+                           id="edit-user-id"
+                           name="userId">
+
+                    <div class="form-row">
+
+                        <div class="form-group">
+
+                            <label for="edit-first-name">
+                                First Name
+                            </label>
+
+                            <input type="text"
+                                   id="edit-first-name"
+                                   name="firstName"
+                                   maxlength="50"
+                                   disabled
+                                   required>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="edit-last-name">
+                                Last Name
+                            </label>
+
+                            <input type="text"
+                                   id="edit-last-name"
+                                   name="lastName"
+                                   maxlength="50"
+                                   disabled
+                                   required>
+
+                        </div>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="edit-email">
+                            Email Address
+                        </label>
+
+                        <input type="email"
+                               id="edit-email"
+                               name="email"
+                               maxlength="254"
+                               disabled
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="edit-team">
+                            Assigned Team
+                        </label>
+
+                        <select id="edit-team"
+                                name="teamId"
+                                disabled>
+
+                            <option value="">
+                                No Team Assigned
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="edit-status">
+                            Account Status
+                        </label>
+
+                        <select id="edit-status"
+                                name="status"
+                                disabled>
+
+                            <option value="active">
+                                Active
+                            </option>
+
+                            <option value="inactive">
+                                Inactive
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-actions">
+
+                        <button type="submit"
+                                id="save-user-button"
+                                class="btn btn-primary"
+                                disabled>
+
+                            Save Changes
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <div id="edit-user-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+            </section>
+
+            <!-- Account Management Guidance -->
+
+            <section class="card">
+
+                <h2>Account Management Guidance</h2>
+
+                <p>
+
+                    Only authorised administrators
+                    should be permitted to manage
+                    contestant accounts.
+
+                </p>
+
+                <p>
+
+                    Inactive accounts should be
+                    prevented from accessing
+                    protected event functionality.
+
+                </p>
+
+                <p>
+
+                    Account passwords must never be
+                    displayed in the user management
+                    interface.
+
+                </p>
+
+                <p>
+
+                    Existing dipping records should
+                    be preserved for event reporting.
+
+                </p>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- Prevents submission before backend integration -->
+
+    <script>
+
+        document.querySelectorAll("form")
+            .forEach(function (form) {
+
+                form.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        event.preventDefault();
+
+                    }
+                );
+
+            });
+
+    </script>
+
+</body>
+
+</html>
