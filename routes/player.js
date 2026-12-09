@@ -12,7 +12,7 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, FOR_TEAM, locationsLeft, toId, toNum, validLat, validLng, distanceM, getEvent, logActivity, livePositions } = require('../lib/helpers');
+const { RULES, FOR_TEAM, locationsLeft, toId, toNum, validLat, validLng, distanceM, getEvent, logActivity, livePositions, eventProgress } = require('../lib/helpers');
 const { playerView, checkAnswer } = require('../lib/puzzles');
 
 const router = express.Router();
@@ -59,6 +59,7 @@ const questionFor = (locationId) =>
 
 // ---------- Dashboard ----------
 router.get('/user/dashboard', (req, res) => {
+  const event = getEvent(); // first: if the challenge just ended, this saves the results and resets progress
   const team = myTeam(req.session.user.id);
   let members = [];
   let locations = [];
@@ -82,6 +83,18 @@ router.get('/user/dashboard', (req, res) => {
     next = locations.find((l) => !l.done) || null;
   }
 
+  // After the challenge has ended the live progress is reset, so show the team's result from the saved match
+  let result = null;
+  if (team && event.status === 'ended') {
+    const mt = db
+      .prepare('SELECT match_id, finished_at, total_locations FROM match_teams WHERE team_id = ? ORDER BY match_id DESC LIMIT 1')
+      .get(team.id);
+    if (mt) {
+      const dips = db.prepare('SELECT COUNT(*) AS c FROM match_dips WHERE match_id = ? AND team_id = ?').get(mt.match_id, team.id).c;
+      result = { finishedAt: mt.finished_at, dips, total: mt.total_locations };
+    }
+  }
+
   res.render('user/dashboard', {
     title: 'My dashboard',
     useMap: !!team,
@@ -92,9 +105,11 @@ router.get('/user/dashboard', (req, res) => {
     progress,
     next,
     allDone: progress.total > 0 && progress.dips === progress.total,
-    event: getEvent(),
+    event,
+    result,
+    everyone: eventProgress(), // is the whole event complete (every team finished)?
     rules: RULES,
-    sharing: !!team && !team.finished_at && getEvent().status === 'running',
+    sharing: !!team && !team.finished_at && event.status === 'running',
   });
 });
 

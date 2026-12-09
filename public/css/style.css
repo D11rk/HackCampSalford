@@ -286,6 +286,15 @@ dialog.modal.modal-wide .modal-body { max-height:75vh; overflow:auto; }
 .go-home p { margin:.2rem 0 0; font-size:.9rem; opacity:.9; }
 .go-home-icon { font-size:2rem; line-height:1; }
 .go-home.small-go { display:block; font-size:.95rem; margin:.8rem 0; }
+.done-banner { display:flex; gap:.9rem; align-items:center; background:#14532d; color:#fff; border-radius:10px; padding:1rem 1.2rem; margin:0 0 1rem; }
+.done-banner b { font-size:1.05rem; }
+.done-banner p { margin:.25rem 0 0; font-size:.92rem; opacity:.92; }
+.done-icon { font-size:2rem; line-height:1; }
+.done-note { color:#1e6b33; font-weight:600; }
+.finish-board { border:1px solid var(--line); border-radius:8px; padding:.5rem .8rem; margin:.8rem 0; }
+.finish-board p { margin:.2rem 0; }
+.finish-board ol { margin:.2rem 0 .3rem; padding-left:1.2rem; }
+.event-done { border:2px solid #1e6b33; background:#eef7ee; }
 .card.highlight { border:2px solid #1e6b33; }
 
 /* ---------- Quick start team logins ---------- */

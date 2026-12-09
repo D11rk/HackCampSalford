@@ -347,6 +347,16 @@ test('a team only sees its own locations and must do all of them before finishin
   assert.strictEqual(far.ok, false);
   const done = await postJson(cookie, '/user/finish', { lat: 51.5074, lng: -0.1278 });
   assert.strictEqual(done.ok, true);
+
+  // The player is told the event is complete, and so is the organiser (Team Alpha is the only team with players)
+  page = await (await fetch(base + '/user/dashboard', { headers: { cookie } })).text();
+  assert.match(page, /Event completed! Team Alpha finished at/);
+  assert.match(page, /the whole event is complete/);
+  assert.match(page, /Your team completed the event here at/);
+  assert.doesNotMatch(page, /When every location is done, return to/);
+  const dash = await (await fetch(base + '/admin/dashboard', { headers: { cookie: admin } })).text();
+  assert.match(dash, /Event completed: every team has finished \(1 of 1\)/);
+  assert.match(dash, /All teams finished/);
 });
 
 test('live location is only shared while the challenge runs', async () => {
@@ -395,6 +405,13 @@ test('when the challenge ends, results are saved as a past match and progress re
   assert.match(details, /how many sides does a square have/);
   assert.match(details, /Correct/);
   assert.match(details, /Finished/);
+
+  // Players see that the event has ended, with their team's saved result
+  const player = await login('user@example.com', PLAYER_PW);
+  const ended = await (await fetch(base + '/user/dashboard', { headers: { cookie: player } })).text();
+  assert.match(ended, /The event has ended/);
+  assert.match(ended, /Team Alpha completed the event at/);
+  assert.match(await get('/admin/dashboard'), /The event has ended/);
 
   // The live view is empty, and the past match can still be downloaded
   assert.match(await get('/admin/teams/1/progress?match=live'), /No dips yet in the live match/);

@@ -9,9 +9,45 @@
       <h2>You're not in a team yet</h2>
       <p class="empty">Ask the organiser to add you to your team. Then refresh this page.</p>
     </div>
+  <% } else if (event.status === 'ended') { %>
+    <!-- The challenge is over: its results were saved and live progress reset, so show the saved result -->
+    <div class="done-banner" role="status">
+      <span class="done-icon" aria-hidden="true">&#127937;</span>
+      <div>
+        <b>The event has ended. Thanks for taking part!</b>
+        <% if (result && result.finishedAt) { %>
+          <p><%= team.name %> completed the event at <span data-local-time="<%= isoTime(result.finishedAt) %>"><%= result.finishedAt %></span>, with <%= result.dips %> of <%= result.total %> locations done.</p>
+        <% } else if (result) { %>
+          <p><%= team.name %> did <%= result.dips %> of <%= result.total %> locations but didn't complete the event at the homebase in time.</p>
+        <% } else { %>
+          <p>No more dips can be logged. The organiser has the results.</p>
+        <% } %>
+      </div>
+    </div>
+    <div class="card mt">
+      <h2><%= team.name %></h2>
+      <ul class="member-list">
+        <% members.forEach(m => { %>
+          <li><%= m.username %><% if (m.id === user.id) { %><span class="pill red">You</span><% } else { %><span class="pill">Player</span><% } %></li>
+        <% }) %>
+      </ul>
+    </div>
   <% } else { %>
-    <% if (team.finished_at) { %><p class="notice"><b><%= team.name %> has completed the event!</b> Finish time: <%= team.finished_at %>.</p><% } %>
-    <% if (event.status === 'ended') { %><p class="alert">The challenge has ended. No more dips can be logged.</p><% } %>
+    <% if (team.finished_at) { %>
+      <!-- This team has finished; also say whether the whole event is complete -->
+      <div class="done-banner" role="status">
+        <span class="done-icon" aria-hidden="true">&#10003;</span>
+        <div>
+          <b>Event completed! <%= team.name %> finished at <span data-local-time="<%= isoTime(team.finished_at) %>"><%= team.finished_at %></span>.</b>
+          <% if (everyone.allFinished) { %>
+            <p>Every team has now finished, so the whole event is complete. Thanks for taking part!</p>
+          <% } else { %>
+            <% const waiting = everyone.total - everyone.finished; %>
+            <p>Well done! Waiting for <%= waiting %> more team<%= waiting === 1 ? '' : 's' %> to finish.</p>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
     <% if (allDone && !team.finished_at && event.status !== 'ended') { %>
       <!-- Every location is done: send the team back to base -->
       <div class="go-home" role="status">
@@ -29,7 +65,7 @@
     <div class="card stat"><span class="label">Locations done</span><strong><%= progress.dips %> of <%= progress.total %></strong></div>
     <div class="card stat">
       <span class="label"><%= next ? 'Next location' : 'Next stop' %></span>
-      <strong class="stat-sm"><%= next ? next.name : (allDone ? (team.homebase || 'Homebase') : '—') %></strong>
+      <strong class="stat-sm"><%= team.finished_at ? 'Finished ✓' : next ? next.name : (allDone ? (team.homebase || 'Homebase') : '—') %></strong>
     </div>
   </div>
 
@@ -65,7 +101,11 @@
           <p class="empty">Not set yet.</p>
         <% } %>
         <% if (endPoints.length) { %>
-          <p class="small muted">When every location is done, return to <b><%= endPoints.map(p => p.name).join('</b> or <b>') %></b> to complete the event.</p>
+          <% if (team.finished_at) { %>
+            <p class="small done-note">&#10003; Your team completed the event here at <span data-local-time="<%= isoTime(team.finished_at) %>"><%= team.finished_at %></span>.</p>
+          <% } else { %>
+            <p class="small muted">When every location is done, return to <b><%= endPoints.map(p => p.name).join('</b> or <b>') %></b> to complete the event.</p>
+          <% } %>
           <% if (!team.finished_at && event.status !== 'ended') { %>
             <% if (allDone || progress.total === 0) { %>
               <button type="button" class="btn btn-block btn-dark" id="finish-btn" data-confirm-text="Complete the event now? Your team can't log any more dips after this.">Complete event</button>
@@ -100,7 +140,7 @@
   <% } %>
 </div>
 
-<% if (team) { %>
+<% if (team && event.status !== 'ended') { %>
 <!-- Dip / puzzle pop-up. It opens by itself inside the radius and can't be closed until it's answered. -->
 <dialog class="modal" id="dip-modal" aria-labelledby="dip-title">
   <div class="modal-head">

@@ -28,7 +28,7 @@
             <td><%= t.dips %> / <%= t.totalLocations %></td>
             <td><%= t.correct %></td>
             <td><% if (t.solo) { %><a class="pill amber" href="/admin/dips?team=<%= t.id %>&solo=1&<%= matchQuery %>"><%= t.solo %></a><% } else { %>0<% } %></td>
-            <td><%= t.finished_at || '-' %></td>
+            <td><% if (t.finished_at) { %><span data-local-time="<%= isoTime(t.finished_at) %>"><%= t.finished_at %></span><% } else { %>-<% } %></td>
             <td><span class="pill <%= t.status === 'Finished' ? 'green' : t.status === 'In progress' ? 'red' : '' %>"><%= t.status %></span></td>
             <td class="actions-cell"><% if (t.id) { %><a class="btn btn-sm btn-ghost" href="/admin/teams/<%= t.id %>/progress?<%= matchQuery %>">Details</a><% } %></td>
           </tr>

@@ -3,6 +3,23 @@
   <p class="eyebrow">Admin dashboard</p>
   <h1>Welcome, <%= user.username %></h1>
   <% if (notice) { %><p class="notice"><%= notice %></p><% } %>
+  <% if (event.status === 'ended') { %>
+    <div class="done-banner" role="status">
+      <span class="done-icon" aria-hidden="true">&#127937;</span>
+      <div>
+        <b>The event has ended.</b>
+        <p>The results are saved: see <a href="/admin/rankings" style="color:#fff">Rankings</a> and <a href="/admin/teams" style="color:#fff">each team's Details</a>. Press <b>Reset match</b> to play again.</p>
+      </div>
+    </div>
+  <% } else if (everyone.allFinished) { %>
+    <div class="done-banner" role="status">
+      <span class="done-icon" aria-hidden="true">&#10003;</span>
+      <div>
+        <b>Event completed: every team has finished (<%= everyone.finished %> of <%= everyone.total %>).</b>
+        <p><% if (event.status === 'running') { %>Press <b>Stop challenge</b> to end it and save the results. <% } %>See <a href="/admin/rankings" style="color:#fff">Rankings</a> for the winner.</p>
+      </div>
+    </div>
+  <% } %>
 
   <div class="dash-grid">
     <div>
@@ -37,7 +54,9 @@
 
     <aside class="card timer-card">
       <p class="eyebrow">Challenge timer</p>
-      <% if (event.status === 'running') { %>
+      <% if (event.status !== 'ended' && everyone.allFinished) { %>
+        <span class="pill green">All teams finished</span>
+      <% } else if (event.status === 'running') { %>
         <span class="pill green">Running</span>
       <% } else if (event.status === 'ended') { %>
         <span class="pill red">Ended</span>
@@ -61,6 +80,19 @@
         <% if (event.status === 'ended') { %>
           <form action="/admin/event/reset" method="POST"><button class="btn btn-block btn-ghost">Reset timer</button></form>
         <% } %>
+      <% } %>
+      <% if (event.status !== 'ended' && everyone.total) { %>
+        <div class="finish-board <%= everyone.allFinished ? 'event-done' : '' %>">
+          <p><b>Teams finished: <%= everyone.finished %> of <%= everyone.total %></b></p>
+          <% if (everyone.finishedTeams.length) { %>
+            <ol class="small">
+              <% everyone.finishedTeams.forEach(t => { %>
+                <li><%= t.name %> <span class="muted">at <span data-local-time="<%= isoTime(t.finished_at) %>"><%= t.finished_at %></span></span></li>
+              <% }) %>
+            </ol>
+          <% } %>
+          <% if (everyone.waiting.length) { %><p class="small muted">Still playing: <%= everyone.waiting.join(', ') %></p><% } %>
+        </div>
       <% } %>
       <p class="hint">While no timer is set, teams can play freely. When the challenge ends, its results are saved as a past match and every team's progress resets to 0.</p>
       <form action="/admin/match/reset" method="POST" class="mt"
@@ -117,9 +149,6 @@
     tick();
     if (el.dataset.status === 'running') setInterval(tick, 1000);
   })();
-  document.querySelectorAll('[data-local-time]').forEach((el) => {
-    el.textContent = new Date(el.dataset.localTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  });
 
   // Map
   const data = DipMap.readJson('map-data');

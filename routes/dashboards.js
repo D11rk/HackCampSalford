@@ -1,13 +1,14 @@
 const express = require('express');
 const db = require('../db/database');
 const { requireRole } = require('../middleware/auth');
-const { RULES, getEvent, startEvent, stopEvent, resetEvent, resetMatch, logActivity, toId, livePositions } = require('../lib/helpers');
+const { RULES, getEvent, startEvent, stopEvent, resetEvent, resetMatch, logActivity, toId, livePositions, eventProgress } = require('../lib/helpers');
 const { createTeams, TEAMS, PLAYERS_PER_TEAM } = require('../lib/team-seed');
 
 const router = express.Router();
 
 // ADMIN home page
 router.get('/admin/dashboard', requireRole('admin'), (req, res) => {
+  const event = getEvent(); // first: if the challenge just ended, this saves the results and resets progress
   const count = (table) => db.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get().c;
   const locations = db.prepare('SELECT id, name, latitude, longitude, radius_m, is_active FROM dip_locations ORDER BY id').all();
   const homebases = db.prepare('SELECT id, name, latitude, longitude FROM homebases ORDER BY id').all();
@@ -18,12 +19,12 @@ router.get('/admin/dashboard', requireRole('admin'), (req, res) => {
        ORDER BY d.completed_at DESC, d.id DESC LIMIT 5`
     )
     .all();
-  const event = getEvent();
   res.render('admin/dashboard', {
     title: 'Admin dashboard',
     useMap: true,
     stats: { users: count('users'), teams: count('teams'), locations: count('dip_locations'), dips: count('dips') },
     event,
+    everyone: eventProgress(), // how many teams have finished; complete when all have
     rules: RULES,
     mapData: { locations, homebases, live: event.status === 'running' },
     notice: req.query.new_match

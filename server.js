@@ -10,7 +10,7 @@ if (production && !process.env.SESSION_SECRET) {
 }
 require('./db/database'); // creates tables + sample content on first run
 require('./lib/setup').ensurePeople(); // first run: admin + 4 teams x 3 players, logins in logins.txt
-const { safeJson } = require('./lib/helpers');
+const { safeJson, isoTime } = require('./lib/helpers');
 
 const app = express();
 // Hosts like Render/Railway put an https proxy in front of the app: trust it so secure cookies work
@@ -40,6 +40,7 @@ app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
   res.locals.path = req.path; // used to highlight the current page in the navbar
   res.locals.safeJson = safeJson;
+  res.locals.isoTime = isoTime; // <span data-local-time="<%= isoTime(t) %>"> shows a time in the viewer's own time zone
   next();
 });
 

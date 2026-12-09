@@ -11,6 +11,11 @@
     const msg = e.target.dataset && e.target.dataset.confirm;
     if (msg && !confirm(msg)) e.preventDefault();
   });
+  // <span data-local-time="ISO time"> shows the time in the viewer's own time zone
+  document.querySelectorAll('[data-local-time]').forEach((el) => {
+    const d = new Date(el.dataset.localTime);
+    if (!isNaN(d)) el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  });
 </script>
 </body>
 </html>
