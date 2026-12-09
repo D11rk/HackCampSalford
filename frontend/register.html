@@ -55,7 +55,9 @@
                 <li>
                     <a href="login.html"
                        class="btn btn-outline">
+
                         Log in
+
                     </a>
                 </li>
 
@@ -74,36 +76,38 @@
             <div class="text-center">
 
                 <img src="assets/logo.svg"
-                     alt="Dip Radius"
-                     width="64"
-                     height="64">
+                     alt=""
+                     width="80"
+                     height="80">
+
+                <p class="eyebrow">
+                    Radius Telematics UK Challenge
+                </p>
 
                 <h1>Create your account</h1>
 
                 <p class="auth-description">
-                    Join Dip Radius and get ready
+
+                    Join Dip Radius and prepare
                     for your next adventure.
+
                 </p>
 
             </div>
 
-            <!-- Registration Messages -->
-
-            <div id="register-message"
-                 class="alert alert-error hidden"
-                 role="alert">
-            </div>
-
             <!-- Registration Form -->
 
-            <form id="register-form" method="post">
+            <form id="register-form"
+                  method="post">
+
+                <!-- Name Fields -->
 
                 <div class="form-row">
 
                     <div class="form-group">
 
                         <label for="first-name">
-                            First name
+                            First Name
                         </label>
 
                         <input type="text"
@@ -119,7 +123,7 @@
                     <div class="form-group">
 
                         <label for="last-name">
-                            Last name
+                            Last Name
                         </label>
 
                         <input type="text"
@@ -134,21 +138,25 @@
 
                 </div>
 
+                <!-- Email Address -->
+
                 <div class="form-group">
 
                     <label for="email">
-                        Email address
+                        Email Address
                     </label>
 
                     <input type="email"
                            id="email"
                            name="email"
-                           placeholder="Enter your email"
+                           placeholder="Enter your email address"
                            autocomplete="email"
                            maxlength="254"
                            required>
 
                 </div>
+
+                <!-- Password -->
 
                 <div class="form-group">
 
@@ -167,15 +175,20 @@
 
                     <p id="password-help"
                        class="form-help">
-                        Use at least 12 characters.
+
+                        Your password must contain
+                        at least 12 characters.
+
                     </p>
 
                 </div>
 
+                <!-- Confirm Password -->
+
                 <div class="form-group">
 
                     <label for="confirm-password">
-                        Confirm password
+                        Confirm Password
                     </label>
 
                     <input type="password"
@@ -188,14 +201,13 @@
 
                 </div>
 
-                <!-- Challenge Rules -->
+                <!-- Accept Challenge Rules -->
 
                 <div class="form-group">
 
-                    <label style="display: flex;
-                                  align-items: flex-start;
-                                  gap: 10px;
-                                  font-weight: normal;">
+                    <div style="display: flex;
+                                align-items: flex-start;
+                                gap: 10px;">
 
                         <input type="checkbox"
                                id="accept-rules"
@@ -204,36 +216,52 @@
                                       margin-top: 5px;"
                                required>
 
-                        <span>
-                            I have read and agree to
-                            follow the
+                        <label for="accept-rules">
 
-                            <a href="rules.html"
-                               target="_blank"
-                               rel="noopener noreferrer">
-                                challenge rules.
-                            </a>
-                        </span>
+                            I have read and agree
+                            to follow the challenge rules.
 
-                    </label>
+                        </label>
+
+                    </div>
+
+                    <p class="form-help">
+
+                        <a href="rules.html"
+                           target="_blank"
+                           rel="noopener noreferrer">
+
+                            Read the Challenge Rules
+
+                        </a>
+
+                    </p>
 
                 </div>
 
-                <button type="submit"
-                        id="register-button"
+                <!-- Registration Message -->
+
+                <div id="register-message"
+                     class="alert hidden"
+                     role="alert">
+                </div>
+
+                <!-- Submit Button -->
+
+                <button id="register-button"
+                        type="submit"
                         class="btn btn-primary btn-block"
                         disabled>
 
-                    Create account
+                    Create Account
 
                 </button>
 
                 <p id="register-status"
-                   class="form-help"
+                   class="form-help text-center"
                    role="status">
 
-                    Registration will become available
-                    when authentication is connected.
+                    Registration is not yet connected.
 
                 </p>
 
@@ -244,16 +272,26 @@
             <div class="auth-footer">
 
                 <p>
+
                     Already have an account?
 
                     <a href="login.html">
-                        Log in here
+
+                        Log in
+
                     </a>
+
                 </p>
 
-                <a href="index.html">
-                    &larr; Back to home
-                </a>
+                <p>
+
+                    <a href="index.html">
+
+                        &larr; Return to Home
+
+                    </a>
+
+                </p>
 
             </div>
 
@@ -291,58 +329,10 @@
 
     </footer>
 
-    <!-- Registration Validation -->
+    <!-- Authentication Controller -->
 
-    <script>
-
-        const registerForm =
-            document.getElementById("register-form");
-
-        const password =
-            document.getElementById("password");
-
-        const confirmPassword =
-            document.getElementById("confirm-password");
-
-        function validatePasswords() {
-
-            if (password.value !== confirmPassword.value) {
-
-                confirmPassword.setCustomValidity(
-                    "Passwords do not match."
-                );
-
-            } else {
-
-                confirmPassword.setCustomValidity("");
-
-            }
-
-        }
-
-        password.addEventListener(
-            "input",
-            validatePasswords
-        );
-
-        confirmPassword.addEventListener(
-            "input",
-            validatePasswords
-        );
-
-        registerForm.addEventListener(
-            "submit",
-            function (event) {
-
-                event.preventDefault();
-
-                validatePasswords();
-
-                registerForm.reportValidity();
-
-            }
-        );
-
+    <script type="module"
+            src="src/controllers/auth.js">
     </script>
 
 </body>
