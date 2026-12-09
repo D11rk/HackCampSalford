@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Manage Puzzles</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="admin-dashboard.html">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li>
+                    <a href="teams.html">Teams</a>
+                </li>
+
+                <li>
+                    <a href="checkpoints.html">
+                        Locations
+                    </a>
+                </li>
+
+                <li>
+                    <a href="puzzles.html"
+                       class="active"
+                       aria-current="page">
+                        Puzzles
+                    </a>
+                </li>
+
+                <li>
+                    <a href="homebase.html">
+                        Home Base
+                    </a>
+                </li>
+
+                <li>
+                    <button id="logout-button"
+                            type="button"
+                            class="btn btn-outline"
+                            disabled>
+
+                        Log out
+
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- Puzzle Management -->
+
+    <main class="dashboard">
+
+        <div class="container">
+
+            <!-- Page Header -->
+
+            <section class="dashboard-header">
+
+                <a href="admin-dashboard.html">
+
+                    &larr; Back to Dashboard
+
+                </a>
+
+                <p class="eyebrow"
+                   style="margin-top: 20px;">
+
+                    Administrator Control Panel
+
+                </p>
+
+                <h1>Questions and Puzzles</h1>
+
+                <p>
+
+                    Create multiple-choice challenges
+                    and attach them to GPS dipping
+                    locations throughout the course.
+
+                </p>
+
+            </section>
+
+            <!-- Prototype Notice -->
+
+            <div class="alert alert-info"
+                 role="status">
+
+                Frontend preview: puzzle management
+                is not yet connected to live event data.
+
+            </div>
+
+            <!-- Puzzle Statistics -->
+
+            <section class="stats-grid"
+                     aria-label="Puzzle statistics">
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Total Puzzles
+                    </p>
+
+                    <div id="total-puzzles"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Puzzle Checkpoints
+                    </p>
+
+                    <div id="puzzle-checkpoints"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Standard Checkpoints
+                    </p>
+
+                    <div id="standard-checkpoints"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Completed Puzzles
+                    </p>
+
+                    <div id="completed-puzzles"
+                         class="stat-value">
+
+                        --
+
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Create Puzzle -->
+
+            <section class="card">
+
+                <h2 id="puzzle-form-title">
+                    Create a New Puzzle
+                </h2>
+
+                <p>
+
+                    Select a checkpoint, enter a question
+                    and provide between two and four
+                    possible answers.
+
+                </p>
+
+                <form id="create-puzzle-form"
+                      method="post">
+
+                    <input type="hidden"
+                           id="edit-puzzle-id"
+                           name="puzzleId">
+
+                    <!-- Checkpoint Selection -->
+
+                    <div class="form-group">
+
+                        <label for="checkpoint-select">
+                            Dipping Location
+                        </label>
+
+                        <select id="checkpoint-select"
+                                name="checkpointId"
+                                disabled
+                                required>
+
+                            <option value="">
+
+                                Waiting for available checkpoints
+
+                            </option>
+
+                        </select>
+
+                        <p class="form-help">
+
+                            Each checkpoint can contain
+                            one multiple-choice puzzle.
+
+                        </p>
+
+                    </div>
+
+                    <!-- Puzzle Question -->
+
+                    <div class="form-group">
+
+                        <label for="puzzle-question">
+                            Puzzle Question
+                        </label>
+
+                        <textarea id="puzzle-question"
+                                  name="question"
+                                  rows="4"
+                                  maxlength="500"
+                                  placeholder="Enter your question here"
+                                  disabled
+                                  required></textarea>
+
+                    </div>
+
+                    <!-- Answer Options -->
+
+                    <h3>Answer Options</h3>
+
+                    <p class="form-help">
+
+                        Answers A and B are required.
+                        Answers C and D are optional.
+
+                    </p>
+
+                    <div class="form-group">
+
+                        <label for="answer-a">
+                            Answer A
+                        </label>
+
+                        <input type="text"
+                               id="answer-a"
+                               name="answerA"
+                               placeholder="Enter first answer"
+                               maxlength="200"
+                               disabled
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="answer-b">
+                            Answer B
+                        </label>
+
+                        <input type="text"
+                               id="answer-b"
+                               name="answerB"
+                               placeholder="Enter second answer"
+                               maxlength="200"
+                               disabled
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="answer-c">
+                            Answer C (Optional)
+                        </label>
+
+                        <input type="text"
+                               id="answer-c"
+                               name="answerC"
+                               placeholder="Enter third answer"
+                               maxlength="200"
+                               disabled>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="answer-d">
+                            Answer D (Optional)
+                        </label>
+
+                        <input type="text"
+                               id="answer-d"
+                               name="answerD"
+                               placeholder="Enter fourth answer"
+                               maxlength="200"
+                               disabled>
+
+                    </div>
+
+                    <!-- Correct Answer -->
+
+                    <div class="form-group">
+
+                        <label for="correct-answer">
+                            Correct Answer
+                        </label>
+
+                        <select id="correct-answer"
+                                name="correctAnswerIndex"
+                                disabled
+                                required>
+
+                            <option value="">
+                                Select the correct answer
+                            </option>
+
+                            <option value="0">
+                                Answer A
+                            </option>
+
+                            <option value="1">
+                                Answer B
+                            </option>
+
+                            <option value="2">
+                                Answer C
+                            </option>
+
+                            <option value="3">
+                                Answer D
+                            </option>
+
+                        </select>
+
+                        <p class="form-help">
+
+                            The correct answer must not
+                            be included in contestant-facing
+                            puzzle data.
+
+                        </p>
+
+                    </div>
+
+                    <!-- Form Actions -->
+
+                    <div class="form-actions">
+
+                        <button id="create-puzzle-button"
+                                type="submit"
+                                class="btn btn-primary"
+                                disabled>
+
+                            Create Puzzle
+
+                        </button>
+
+                        <button id="preview-puzzle-button"
+                                type="button"
+                                class="btn btn-secondary"
+                                disabled>
+
+                            Preview Puzzle
+
+                        </button>
+
+                        <button id="reset-puzzle-button"
+                                type="reset"
+                                class="btn btn-outline"
+                                disabled>
+
+                            Clear Form
+
+                        </button>
+
+                        <button id="cancel-edit-puzzle"
+                                type="button"
+                                class="btn btn-secondary hidden"
+                                disabled>
+
+                            Cancel Edit
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <div id="create-puzzle-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+            </section>
+
+            <!-- Puzzle Preview -->
+
+            <section id="puzzle-preview-section"
+                     class="card hidden">
+
+                <div class="page-header">
+
+                    <h2>Contestant Puzzle Preview</h2>
+
+                    <button id="close-puzzle-preview"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Close Preview
+
+                    </button>
+
+                </div>
+
+                <p class="text-muted">
+
+                    This preview shows how the puzzle
+                    will appear to contestants.
+
+                </p>
+
+                <div class="puzzle-card">
+
+                    <h3 id="preview-question">
+
+                        Puzzle Question
+
+                    </h3>
+
+                    <fieldset style="border: 0;">
+
+                        <legend>
+                            Select your answer
+                        </legend>
+
+                        <div id="preview-answers">
+                        </div>
+
+                    </fieldset>
+
+                    <button type="button"
+                            class="btn btn-primary btn-block"
+                            disabled>
+
+                        Submit Answer
+
+                    </button>
+
+                </div>
+
+            </section>
+
+            <!-- Registered Puzzles -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Registered Puzzles</h2>
+
+                    <button id="refresh-puzzles"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Refresh Puzzles
+
+                    </button>
+
+                </div>
+
+                <!-- Search and Filter -->
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="puzzle-search">
+                            Search Puzzles
+                        </label>
+
+                        <input type="search"
+                               id="puzzle-search"
+                               placeholder="Search by question"
+                               maxlength="100"
+                               disabled>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="puzzle-checkpoint-filter">
+                            Filter by Checkpoint
+                        </label>
+
+                        <select id="puzzle-checkpoint-filter"
+                                disabled>
+
+                            <option value="">
+                                All Checkpoints
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div id="puzzles-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">
+                                    Question
+                                </th>
+
+                                <th scope="col">
+                                    Checkpoint
+                                </th>
+
+                                <th scope="col">
+                                    Answer Options
+                                </th>
+
+                                <th scope="col">
+                                    Correct Answer
+                                </th>
+
+                                <th scope="col">
+                                    Created
+                                </th>
+
+                                <th scope="col">
+                                    Actions
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="puzzles-table">
+
+                            <tr>
+
+                                <td colspan="6"
+                                    class="empty-state">
+
+                                    Waiting for puzzle data.
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- Puzzle Workflow -->
+
+            <section class="card">
+
+                <h2>How Checkpoint Puzzles Work</h2>
+
+                <div class="management-grid">
+
+                    <article class="management-card">
+
+                        <div class="feature-icon">
+                            1
+                        </div>
+
+                        <h3>Approach Checkpoint</h3>
+
+                        <p>
+
+                            The contestant approaches
+                            the GPS dipping location.
+
+                        </p>
+
+                    </article>
+
+                    <article class="management-card">
+
+                        <div class="feature-icon">
+                            2
+                        </div>
+
+                        <h3>Unlock Puzzle</h3>
+
+                        <p>
+
+                            The question becomes available
+                            within the 15-metre dipping
+                            radius, subject to GPS accuracy.
+
+                        </p>
+
+                    </article>
+
+                    <article class="management-card">
+
+                        <div class="feature-icon">
+                            3
+                        </div>
+
+                        <h3>Submit Answer</h3>
+
+                        <p>
+
+                            The contestant selects
+                            and submits an answer.
+
+                        </p>
+
+                    </article>
+
+                    <article class="management-card">
+
+                        <div class="feature-icon">
+                            4
+                        </div>
+
+                        <h3>Complete Checkpoint</h3>
+
+                        <p>
+
+                            A correct answer and successful
+                            location validation allow the
+                            checkpoint completion to be recorded.
+
+                        </p>
+
+                    </article>
+
+                </div>
+
+            </section>
+
+            <!-- Puzzle Management Guidance -->
+
+            <section class="card">
+
+                <h2>Puzzle Management Guidance</h2>
+
+                <ul>
+
+                    <li>
+                        Each puzzle must contain
+                        between two and four answers.
+                    </li>
+
+                    <li>
+                        Exactly one answer must
+                        be marked as correct.
+                    </li>
+
+                    <li>
+                        Answer options should be
+                        distinct and unambiguous.
+                    </li>
+
+                    <li>
+                        Correct answers must be
+                        validated by the backend.
+                    </li>
+
+                    <li>
+                        Puzzle changes should be
+                        restricted during an active event.
+                    </li>
+
+                    <li>
+                        Historical puzzle completion
+                        records should be preserved.
+                    </li>
+
+                </ul>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- Prevents submission before backend integration -->
+
+    <script>
+
+        document.querySelectorAll("form")
+            .forEach(function (form) {
+
+                form.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        event.preventDefault();
+
+                    }
+                );
+
+            });
+
+    </script>
+
+</body>
+
+</html>
