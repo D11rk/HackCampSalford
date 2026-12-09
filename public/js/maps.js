@@ -97,12 +97,11 @@ window.DipMap = (function () {
         last = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: Math.round(p.coords.accuracy) };
         const ll = [last.lat, last.lng];
         if (!dot) {
-          ring = L.circle(ll, { radius: last.accuracy, color: '#2563eb', weight: 1, fillColor: '#2563eb', fillOpacity: 0.12, interactive: false }).addTo(map);
           dot = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), zIndexOffset: 1000 })
             .addTo(map).bindPopup('You are here');
         } else {
           dot.setLatLng(ll);
-          ring.setLatLng(ll).setRadius(last.accuracy);
+          // accuracy blue ring disabled
         }
         control._btn.classList.remove('waiting');
         if (follow) map.panTo(ll);
