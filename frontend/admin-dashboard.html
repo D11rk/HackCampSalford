@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Administrator Dashboard</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="admin-dashboard.html"
+                       class="active"
+                       aria-current="page">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li>
+                    <a href="map.html">GPS Map</a>
+                </li>
+
+                <li>
+                    <a href="rankings.html">Rankings</a>
+                </li>
+
+                <li>
+                    <button id="logout-button"
+                            type="button"
+                            class="btn btn-outline"
+                            disabled>
+                        Log out
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- Administrator Dashboard -->
+
+    <main class="dashboard">
+
+        <div class="container">
+
+            <!-- Dashboard Header -->
+
+            <section class="dashboard-header">
+
+                <p class="eyebrow">
+                    Administrator Control Panel
+                </p>
+
+                <h1>Organiser Dashboard</h1>
+
+                <p>
+                    Manage your UK Challenge event,
+                    contestants, teams and dipping locations.
+                </p>
+
+            </section>
+
+            <!-- Prototype Notice -->
+
+            <div class="alert alert-info" role="status">
+
+                Frontend preview: authentication and live
+                event data are not yet connected.
+                Do not enter real contestant information.
+
+            </div>
+
+            <!-- Dashboard Statistics -->
+
+            <section class="stats-grid"
+                     aria-label="Event statistics">
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Registered Users
+                    </p>
+
+                    <div id="user-count"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Total Teams
+                    </p>
+
+                    <div id="team-count"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Dipping Locations
+                    </p>
+
+                    <div id="checkpoint-count"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p class="stat-label">
+                        Active Puzzles
+                    </p>
+
+                    <div id="puzzle-count"
+                         class="stat-value">
+                        --
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Event Controls -->
+
+            <section class="card">
+
+                <div class="page-header">
+
+                    <h2>Event Management</h2>
+
+                    <span id="event-status"
+                          class="badge badge-neutral">
+                        Not connected
+                    </span>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="event-name">
+                        Event Name
+                    </label>
+
+                    <input type="text"
+                           id="event-name"
+                           name="eventName"
+                           placeholder="UK Challenge 2026"
+                           maxlength="100"
+                           disabled>
+
+                </div>
+
+                <!-- Event Timer -->
+
+                <div class="timer">
+
+                    <p class="timer-label">
+                        Event Elapsed Time
+                    </p>
+
+                    <div id="event-timer"
+                         class="timer-value">
+                        00:00:00
+                    </div>
+
+                </div>
+
+                <!-- Event Action Buttons -->
+
+                <div class="form-actions">
+
+                    <button id="create-event-button"
+                            type="button"
+                            class="btn btn-primary"
+                            disabled>
+
+                        Create Event
+
+                    </button>
+
+                    <button id="start-event-button"
+                            type="button"
+                            class="btn btn-success"
+                            disabled>
+
+                        Start Event
+
+                    </button>
+
+                    <button id="end-event-button"
+                            type="button"
+                            class="btn btn-danger"
+                            disabled>
+
+                        End Event
+
+                    </button>
+
+                </div>
+
+                <div id="event-message"
+                     class="alert hidden"
+                     role="status">
+                </div>
+
+            </section>
+
+            <!-- Management Tools -->
+
+            <section>
+
+                <div class="page-header">
+
+                    <h2>Management Tools</h2>
+
+                </div>
+
+                <div class="management-grid">
+
+                    <!-- User Management -->
+
+                    <a href="users.html"
+                       class="management-card">
+
+                        <div class="feature-icon">
+                            U
+                        </div>
+
+                        <h3>Manage Users</h3>
+
+                        <p>
+                            View registered contestants
+                            and manage user accounts.
+                        </p>
+
+                        <span class="text-primary">
+                            Manage users &rarr;
+                        </span>
+
+                    </a>
+
+                    <!-- Team Management -->
+
+                    <a href="teams.html"
+                       class="management-card">
+
+                        <div class="feature-icon">
+                            T
+                        </div>
+
+                        <h3>Manage Teams</h3>
+
+                        <p>
+                            Create teams and manage
+                            contestant memberships.
+                        </p>
+
+                        <span class="text-primary">
+                            Manage teams &rarr;
+                        </span>
+
+                    </a>
+
+                    <!-- Checkpoint Management -->
+
+                    <a href="checkpoints.html"
+                       class="management-card">
+
+                        <div class="feature-icon">
+                            &#9678;
+                        </div>
+
+                        <h3>Dipping Locations</h3>
+
+                        <p>
+                            Create and manage GPS
+                            checkpoints for the event.
+                        </p>
+
+                        <span class="text-primary">
+                            Manage locations &rarr;
+                        </span>
+
+                    </a>
+
+                    <!-- Puzzle Management -->
+
+                    <a href="puzzles.html"
+                       class="management-card">
+
+                        <div class="feature-icon">
+                            ?
+                        </div>
+
+                        <h3>Questions and Puzzles</h3>
+
+                        <p>
+                            Create multiple-choice puzzles
+                            and attach them to checkpoints.
+                        </p>
+
+                        <span class="text-primary">
+                            Manage puzzles &rarr;
+                        </span>
+
+                    </a>
+
+                    <!-- Home Base Management -->
+
+                    <a href="homebase.html"
+                       class="management-card">
+
+                        <div class="feature-icon">
+                            H
+                        </div>
+
+                        <h3>Home Base</h3>
+
+                        <p>
+                            Configure the designated
+                            finishing location.
+                        </p>
+
+                        <span class="text-primary">
+                            Manage Home Base &rarr;
+                        </span>
+
+                    </a>
+
+                    <!-- Rankings and Reports -->
+
+                    <a href="rankings.html"
+                       class="management-card">
+
+                        <div class="feature-icon">
+                            &#9733;
+                        </div>
+
+                        <h3>Rankings and Reports</h3>
+
+                        <p>
+                            Monitor team progress,
+                            finishing times and event results.
+                        </p>
+
+                        <span class="text-primary">
+                            View rankings &rarr;
+                        </span>
+
+                    </a>
+
+                </div>
+
+            </section>
+
+            <!-- Recent Dipping Activity -->
+
+            <section class="card"
+                     style="margin-top: 30px;">
+
+                <div class="page-header">
+
+                    <h2>Recent Dipping Activity</h2>
+
+                    <button id="refresh-activity"
+                            type="button"
+                            class="btn btn-secondary btn-small"
+                            disabled>
+
+                        Refresh
+
+                    </button>
+
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+                                <th scope="col">Contestant</th>
+                                <th scope="col">Team</th>
+                                <th scope="col">Checkpoint</th>
+                                <th scope="col">Date and Time</th>
+                                <th scope="col">Status</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="activity-table">
+
+                            <tr>
+
+                                <td colspan="5"
+                                    class="empty-state">
+
+                                    Waiting for event data.
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+</body>
+
+</html>
