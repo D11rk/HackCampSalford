@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dip Radius | Register</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="icon"
+          type="image/svg+xml"
+          href="assets/logo.svg">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <nav class="nav-container"
+             aria-label="Main navigation">
+
+            <a href="index.html" class="brand">
+
+                <img src="assets/logo.svg"
+                     alt=""
+                     width="38"
+                     height="38">
+
+                Dip <span>Radius</span>
+
+            </a>
+
+            <ul class="nav-links">
+
+                <li>
+                    <a href="index.html">Home</a>
+                </li>
+
+                <li>
+                    <a href="map.html">GPS Map</a>
+                </li>
+
+                <li>
+                    <a href="rules.html">Rules</a>
+                </li>
+
+                <li>
+                    <a href="login.html"
+                       class="btn btn-outline">
+                        Log in
+                    </a>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+    <!-- Registration Section -->
+
+    <main class="auth-page">
+
+        <section class="auth-card">
+
+            <div class="text-center">
+
+                <img src="assets/logo.svg"
+                     alt="Dip Radius"
+                     width="64"
+                     height="64">
+
+                <h1>Create your account</h1>
+
+                <p class="auth-description">
+                    Join Dip Radius and get ready
+                    for your next adventure.
+                </p>
+
+            </div>
+
+            <!-- Registration Messages -->
+
+            <div id="register-message"
+                 class="alert alert-error hidden"
+                 role="alert">
+            </div>
+
+            <!-- Registration Form -->
+
+            <form id="register-form" method="post">
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="first-name">
+                            First name
+                        </label>
+
+                        <input type="text"
+                               id="first-name"
+                               name="firstName"
+                               placeholder="First name"
+                               autocomplete="given-name"
+                               maxlength="50"
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="last-name">
+                            Last name
+                        </label>
+
+                        <input type="text"
+                               id="last-name"
+                               name="lastName"
+                               placeholder="Last name"
+                               autocomplete="family-name"
+                               maxlength="50"
+                               required>
+
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="email">
+                        Email address
+                    </label>
+
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           placeholder="Enter your email"
+                           autocomplete="email"
+                           maxlength="254"
+                           required>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="password">
+                        Password
+                    </label>
+
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           placeholder="Create a password"
+                           autocomplete="new-password"
+                           minlength="12"
+                           aria-describedby="password-help"
+                           required>
+
+                    <p id="password-help"
+                       class="form-help">
+                        Use at least 12 characters.
+                    </p>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="confirm-password">
+                        Confirm password
+                    </label>
+
+                    <input type="password"
+                           id="confirm-password"
+                           name="confirmPassword"
+                           placeholder="Confirm your password"
+                           autocomplete="new-password"
+                           minlength="12"
+                           required>
+
+                </div>
+
+                <!-- Challenge Rules -->
+
+                <div class="form-group">
+
+                    <label style="display: flex;
+                                  align-items: flex-start;
+                                  gap: 10px;
+                                  font-weight: normal;">
+
+                        <input type="checkbox"
+                               id="accept-rules"
+                               name="acceptRules"
+                               style="width: auto;
+                                      margin-top: 5px;"
+                               required>
+
+                        <span>
+                            I have read and agree to
+                            follow the
+
+                            <a href="rules.html"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                challenge rules.
+                            </a>
+                        </span>
+
+                    </label>
+
+                </div>
+
+                <button type="submit"
+                        id="register-button"
+                        class="btn btn-primary btn-block"
+                        disabled>
+
+                    Create account
+
+                </button>
+
+                <p id="register-status"
+                   class="form-help"
+                   role="status">
+
+                    Registration will become available
+                    when authentication is connected.
+
+                </p>
+
+            </form>
+
+            <!-- Login Link -->
+
+            <div class="auth-footer">
+
+                <p>
+                    Already have an account?
+
+                    <a href="login.html">
+                        Log in here
+                    </a>
+                </p>
+
+                <a href="index.html">
+                    &larr; Back to home
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div>
+
+                <h3>Dip Radius</h3>
+
+                <p>
+                    Radius Telematics UK Challenge
+                </p>
+
+            </div>
+
+            <div>
+
+                <p>&copy; 2026 Dip Radius.</p>
+
+                <p>
+                    Developed for HackCamp Salford.
+                </p>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- Registration Validation -->
+
+    <script>
+
+        const registerForm =
+            document.getElementById("register-form");
+
+        const password =
+            document.getElementById("password");
+
+        const confirmPassword =
+            document.getElementById("confirm-password");
+
+        function validatePasswords() {
+
+            if (password.value !== confirmPassword.value) {
+
+                confirmPassword.setCustomValidity(
+                    "Passwords do not match."
+                );
+
+            } else {
+
+                confirmPassword.setCustomValidity("");
+
+            }
+
+        }
+
+        password.addEventListener(
+            "input",
+            validatePasswords
+        );
+
+        confirmPassword.addEventListener(
+            "input",
+            validatePasswords
+        );
+
+        registerForm.addEventListener(
+            "submit",
+            function (event) {
+
+                event.preventDefault();
+
+                validatePasswords();
+
+                registerForm.reportValidity();
+
+            }
+        );
+
+    </script>
+
+</body>
+
+</html>
