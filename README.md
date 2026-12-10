@@ -1,4 +1,26 @@
-# Dipping App
+# Dip Radius
+
+**Status: finished and live ✅**
+
+**Live website: [https://hackcampsalford-production.up.railway.app](https://hackcampsalford-production.up.railway.app)**
+
+Dip Radius is a GPS team challenge for phones. Teams walk to dipping locations on a map, "dip" when they're
+within the location's radius, answer a question or puzzle there, and race back to their homebase to finish.
+The organiser sets up the course, follows every team live on a map and sees the rankings.
+
+- Hosted on **Railway** (Node.js + Express + SQLite on a persistent volume), with https so phone GPS works
+- Log in with the account the organiser gave you; players choose their own password at the first log-in
+- Organisers: see "Railway, step by step" below for how the live site is set up
+
+## Features
+- **Players (phone):** live map with their position and teammates, automatic dip pop-up inside a location's radius,
+  5 question and puzzle types, progress ticks, "head back to homebase" reminder, Complete event at the homebase,
+  and a clear "event completed" message
+- **Organiser (admin):** teams and players (4 x 3 quick setup), dipping locations for all or specific teams,
+  a question bank, homebases and finish points, challenge timer, live map of every player, dip log,
+  rankings, team progress details, past matches and CSV/JSON reports
+- **Rules:** only the organiser puts players in teams; a team must dip all of its own locations before it can
+  finish; solo dips are allowed but flagged; players never see points or right/wrong answers
 
 ## Setup (after cloning)
 1. Install Node.js (v22.13 or newer, needed for the built-in `node:sqlite` database)

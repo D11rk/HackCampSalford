@@ -138,16 +138,20 @@ Think of the website like a restaurant:
 
 ---
 
-## 9. What's working and what's still to do
+## 9. Status: finished and live
+
+The website is **finished and online** at **https://hackcampsalford-production.up.railway.app**. It runs on Railway with https, so phone GPS works, and the database is kept safe on Railway between updates.
 
 **Working ✅**
 - Everything the client asked for: teams, the course, home base and finish, the dip log, puzzles, the timer, teams set by the organiser, the 15 m dip and completing the event
 - Live map, rankings, reports and the phone-friendly layout
 - Players set their own password, the automatic puzzle pop-up, ticks on the map, hidden results, the back-to-Home-Base reminder
-- 5 puzzle types, adding a puzzle while adding a location, and Reset match for a new game
+- 5 puzzle types, a question bank to pick from, and Reset match for a new game
+- Locations for all teams or only some teams; a team must do all of its locations before it can finish
+- A clear "event completed" message for players and the organiser
+- **Online with https** on Railway, starting empty so the organiser adds the real course
 
-**Still to do ⏳**
-- **Put the website online with https.** Phones will only share their location with a secure (https) website. The app is ready for it: the Railway steps are in README.md. Online, the organiser login is set by the host settings, not the demo password.
-- **Test outside with real phones.** Phone GPS can be 5–20 m off, so the 15 m rule needs a real try.
-- **Read the client's stage pack** and check it against our rules.
+**Good to know ℹ️**
+- **Phone GPS** can be 5–20 m off, so do a short test walk with real phones before the event.
 - **Penalties for solo dips** are decided by the organiser, not given automatically.
+- **Event day:** don't push changes to GitHub during the event, because every push to `main` restarts the live site.
